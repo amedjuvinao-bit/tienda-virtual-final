@@ -130,6 +130,7 @@ async function confirmInventoryReservation(
           new: true,
           session,
           runValidators: false,
+          updatePipeline: true,
         }
       );
 
