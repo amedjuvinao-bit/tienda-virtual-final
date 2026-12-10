@@ -569,7 +569,7 @@ AdminUserSchema.virtual('isLocked').get(function () {
  * Hooks
  * ============================ */
 
-AdminUserSchema.pre('validate', function (next) {
+AdminUserSchema.pre('validate', function () {
   try {
     this.firstName = normalizeText(this.firstName);
     this.lastName = normalizeText(this.lastName);
@@ -635,13 +635,13 @@ AdminUserSchema.pre('validate', function (next) {
       this.defaultBranch = null;
     }
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 
-AdminUserSchema.pre('save', function (next) {
+AdminUserSchema.pre('save', function () {
   if (this.isModified('passwordHash')) {
     this.passwordChangedAt = new Date();
     this.tokenVersion = Number(this.tokenVersion || 0) + 1;
@@ -654,7 +654,7 @@ AdminUserSchema.pre('save', function (next) {
     this.passwordResetExpiresAt = null;
   }
 
-  next();
+  return;
 });
 
 /* ============================

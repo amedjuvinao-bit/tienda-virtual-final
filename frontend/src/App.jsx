@@ -134,10 +134,10 @@ function Home({ theme, store }) {
     <div className="flex min-h-screen w-full min-w-0 max-w-full flex-col">
       <Header />
       <StorefrontStory config={theme?.global?.sectionMotion}>
-        <section id="banner" className="w-full"><CarouselBanner /></section>
+        {(theme?.contentProfile !== 'clean' || theme?.banner?.slides?.length > 0 || theme?.banner?.imageUrl || theme?.banner?.videoUrl || theme?.banner?.type === 'template') && <section id="banner" className="w-full"><CarouselBanner /></section>}
         {storySectionOrder(theme?.sections).filter(id=>isStorefrontSectionVisible(theme,id)).map(id=>{
           const Component=components[id];
-          const content = <Component theme={theme} {...(id==='complementos'?{imageSrc:'/SeccionComplementos/Complementos.png'}:{})} {...(['instagram','tiktok'].includes(id)?{posts:[]}:{})}/>;
+          const content = <Component theme={theme} {...(id==='complementos' && theme?.contentProfile!=='clean'?{imageSrc:'/SeccionComplementos/Complementos.png'}:{})} {...(['instagram','tiktok'].includes(id)?{posts:[]}:{})}/>;
           return <section key={id} id={id} className="storefront-section-shell w-full">{['instagram', 'tiktok'].includes(id) ? <SocialContentPrivacy>{content}</SocialContentPrivacy> : content}</section>;
         })}
         <section id="footer" className="w-full"><FooterSection theme={theme} store={store} legalLinks={<ConsumerLinks embedded />} /></section>

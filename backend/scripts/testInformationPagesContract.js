@@ -1,6 +1,8 @@
 "use strict";
 const assert = require("node:assert/strict");
 const Page = require("../models/Page");
+const SiteSettings = require("../models/SiteSettings");
+SiteSettings.findOne = () => ({ select() { return this; }, lean: async () => null });
 const router = require("../routes/pages");
 const pages = new Map();
 let nextId = 1;

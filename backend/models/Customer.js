@@ -243,7 +243,7 @@ cloneDefinitions(CUSTOMER_INDEX_DEFINITIONS).forEach(({ key, options }) => {
   CustomerSchema.index(key, options);
 });
 
-CustomerSchema.pre('validate', function preValidateCustomer(next) {
+CustomerSchema.pre('validate', function preValidateCustomer() {
   this.firstName = cleanText(this.firstName);
   this.lastName = cleanText(this.lastName);
   this.fullName = cleanText(this.fullName || `${this.firstName} ${this.lastName}`);
@@ -336,7 +336,7 @@ CustomerSchema.pre('validate', function preValidateCustomer(next) {
     this.invalidate('fullName', 'El nombre del cliente es obligatorio.');
   }
 
-  next();
+  return;
 });
 
 CustomerSchema.methods.toSafeObject = function toSafeObject() {

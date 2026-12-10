@@ -190,7 +190,7 @@ cloneDefinitions(CUSTOMER_FOLLOW_UP_INDEX_DEFINITIONS).forEach(({ key, options }
   CustomerFollowUpSchema.index(key, options);
 });
 
-CustomerFollowUpSchema.pre('validate', function preValidateFollowUp(next) {
+CustomerFollowUpSchema.pre('validate', function preValidateFollowUp() {
   this.type = cleanLower(this.type || 'note');
   this.status = cleanLower(this.status || 'pending');
   this.priority = FOLLOW_UP_PRIORITIES.includes(cleanLower(this.priority))
@@ -218,7 +218,7 @@ CustomerFollowUpSchema.pre('validate', function preValidateFollowUp(next) {
     this.doneAt = null;
   }
 
-  next();
+  return;
 });
 
 CustomerFollowUpSchema.methods.toSafeObject = function toSafeObject() {

@@ -37,6 +37,7 @@ const {
 const { listenHttpServer, startupErrorMessage } = require('./lib/listenHttpServer');
 const { createDeploymentHealth } = require('./lib/deploymentHealth');
 const { createGracefulShutdown } = require('./lib/gracefulShutdown');
+const { assertStoreInstallationReady } = require('./services/installation/startupGuard');
 const { pendingBackgroundOperations } = require('./services/backupActivityTracker');
 
 const app = express();
@@ -465,6 +466,7 @@ mongoose
     autoIndex: mongooseIndexPolicy.autoIndex && !backupMaintenance.isActive(),
   })
   .then(async () => {
+    await assertStoreInstallationReady(mongoose.connection);
     console.log('MongoDB conectado');
     httpServer = await listenHttpServer(app, PORT);
     shutdownLifecycle = createGracefulShutdown({

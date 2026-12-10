@@ -476,7 +476,7 @@ BranchSchema.virtual('isOperational').get(function () {
  * Hooks
  * ============================ */
 
-BranchSchema.pre('validate', function (next) {
+BranchSchema.pre('validate', function () {
   try {
     this.name = normalizeText(this.name);
     this.code = normalizeCode(this.code || this.name);
@@ -523,9 +523,9 @@ BranchSchema.pre('validate', function (next) {
       );
     }
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

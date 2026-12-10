@@ -97,7 +97,7 @@ const cartRecoveryAttemptSchema = new Schema(
 );
 
 // ⚡ Virtual: `quantity` <-> `qty`
-cartItemSchema.pre("validate", function normalizeCartVariant(next) {
+cartItemSchema.pre("validate", function normalizeCartVariant() {
   try {
     const visibleColor = String(this.colorLabel || this.color || "").trim();
     const identity = resolveVariantIdentity({
@@ -112,9 +112,9 @@ cartItemSchema.pre("validate", function normalizeCartVariant(next) {
     this.color = identity.color;
     this.colorLabel = visibleColor;
     this.variantAttributes = identity.attributes;
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

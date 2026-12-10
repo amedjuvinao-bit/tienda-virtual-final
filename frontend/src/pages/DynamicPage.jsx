@@ -208,7 +208,7 @@ export default function DynamicPage({ theme, fixedSlug }) {
       return (
         <InstagramSection
           theme={instagramTheme}
-          posts={instagramPosts.length ? instagramPosts : FALLBACK_INSTA_POSTS}
+          posts={instagramPosts.length || theme?.contentProfile === 'clean' ? instagramPosts : FALLBACK_INSTA_POSTS}
         />
       );
     }
@@ -237,7 +237,7 @@ export default function DynamicPage({ theme, fixedSlug }) {
       return (
         <TiktokSection
           theme={tiktokTheme}
-          posts={tiktokPosts.length ? tiktokPosts : FALLBACK_TIKTOK_POSTS}
+          posts={tiktokPosts.length || theme?.contentProfile === 'clean' ? tiktokPosts : FALLBACK_TIKTOK_POSTS}
         />
       );
     }

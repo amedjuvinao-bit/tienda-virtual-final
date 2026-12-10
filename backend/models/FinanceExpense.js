@@ -573,7 +573,7 @@ FinanceExpenseSchema.index(
   }
 );
 
-FinanceExpenseSchema.pre('validate', function financeExpensePreValidate(next) {
+FinanceExpenseSchema.pre('validate', function financeExpensePreValidate() {
   try {
     this.amount = cleanMoney(this.amount);
     this.type = EXPENSE_TYPES.includes(cleanLower(this.type)) ? cleanLower(this.type) : 'operating';
@@ -689,9 +689,9 @@ FinanceExpenseSchema.pre('validate', function financeExpensePreValidate(next) {
       this.status = 'cancelled';
     }
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

@@ -449,7 +449,7 @@ CashSessionSchema.virtual('cashSales').get(function cashSales() {
   return Number(this.salesSummary?.paymentTotals?.cash || 0);
 });
 
-CashSessionSchema.pre('validate', function beforeValidate(next) {
+CashSessionSchema.pre('validate', function beforeValidate() {
   try {
     this.sessionCode = cleanUpper(this.sessionCode || buildSessionCode());
     this.status = cleanLower(this.status || 'open');
@@ -501,9 +501,9 @@ CashSessionSchema.pre('validate', function beforeValidate(next) {
       this.cancelledAt = new Date();
     }
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

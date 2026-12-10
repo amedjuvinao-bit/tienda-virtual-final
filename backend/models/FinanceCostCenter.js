@@ -114,7 +114,7 @@ FinanceCostCenterSchema.index(
   { name: 'status_1_name_1' }
 );
 
-FinanceCostCenterSchema.pre('validate', function normalizeCostCenter(next) {
+FinanceCostCenterSchema.pre('validate', function normalizeCostCenter() {
   try {
     this.code = cleanCode(this.code);
     this.name = cleanText(this.name, 120);
@@ -130,9 +130,9 @@ FinanceCostCenterSchema.pre('validate', function normalizeCostCenter(next) {
     if (!this.name) {
       this.invalidate('name', 'El nombre del centro de costo es obligatorio.');
     }
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

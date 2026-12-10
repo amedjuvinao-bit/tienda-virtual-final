@@ -372,6 +372,8 @@ const SectionSchema = new Schema(
 /* ========== Theme ========== */
 const ThemeSchema = new Schema(
   {
+    // Only new installations opt in. Legacy documents keep this field absent.
+    contentProfile: { type: String, enum: ['clean'], default: undefined },
     colors: {
       primary: String,
       secondary: String,

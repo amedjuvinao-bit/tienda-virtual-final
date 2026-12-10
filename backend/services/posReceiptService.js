@@ -63,7 +63,7 @@ function getStoreInfo(settings = {}) {
   const fiscalInfo = billing?.fiscalInfo || {};
 
   return {
-    name: cleanText(store.name || fiscalInfo.businessName || fiscalInfo.legalRepresentative || 'Rosa Boutique', 160),
+    name: cleanText(store.name || fiscalInfo.businessName || fiscalInfo.legalRepresentative || (settings?.theme?.contentProfile === 'clean' ? 'Tienda' : 'Rosa Boutique'), 160),
     businessName: cleanText(store.businessName || fiscalInfo.businessName || '', 180),
     nit: cleanText(fiscalInfo.nit || '', 80),
     email: cleanEmail(store.email || fiscalInfo.billingEmail || ''),

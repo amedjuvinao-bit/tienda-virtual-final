@@ -57,11 +57,7 @@ async function runCanonicalOrderSaveHook(order) {
     .get('save')
     ?.find(({ fn }) => String(fn).includes('applyOrderTimelineRetention'));
   assert(saveHook, 'El modelo no registró la política central de timeline.');
-  await new Promise((resolve, reject) => {
-    Order.schema.s.hooks.execPre('save', order, [], (error) =>
-      error ? reject(error) : resolve()
-    );
-  });
+  await Order.schema.s.hooks.execPre('save', order, []);
 }
 
 function createFakeTimelinePersistence({ failEvent = false } = {}) {

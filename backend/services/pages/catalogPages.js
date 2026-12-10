@@ -139,7 +139,8 @@ function buildCategoryCatalogConfig(definition, source = complementsConfig) {
     },
   });
 }
-async function ensureCatalogPages(Page) {
+async function ensureCatalogPages(Page, { contentProfile = 'legacy' } = {}) {
+  if (contentProfile === 'clean') return;
   for (const definition of CATALOG_PAGES) {
     if (await Page.findOne({ slug: definition.slug })) continue;
     const original =

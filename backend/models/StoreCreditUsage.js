@@ -104,14 +104,14 @@ const StoreCreditUsageSchema = new Schema(
 StoreCreditUsageSchema.index({ status: 1, expiresAt: 1 });
 StoreCreditUsageSchema.index({ customer: 1, status: 1, createdAt: -1 });
 
-StoreCreditUsageSchema.pre('validate', function normalizeUsage(next) {
+StoreCreditUsageSchema.pre('validate', function normalizeUsage() {
   this.orderNumber = cleanText(this.orderNumber, 90).toUpperCase();
   this.customerKey = cleanText(this.customerKey, 120);
   this.sessionId = cleanText(this.sessionId, 120);
   this.currency = cleanText(this.currency || 'COP', 12).toUpperCase();
   this.amount = cleanMoney(this.amount);
   this.releaseReason = cleanText(this.releaseReason, 500);
-  next();
+  return;
 });
 
 module.exports =

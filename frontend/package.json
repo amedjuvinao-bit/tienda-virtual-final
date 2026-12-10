@@ -77,7 +77,8 @@
     "test:e2e:pages-module": "node e2e/pagesWorkspace.e2e.js",
     "test:privacy-preferences": "node scripts/testLocalFonts.mjs && vitest run src/lib/privacyPreferences.test.js src/components/privacy src/checkout/page/useCheckoutConfiguration.test.jsx src/components/consumer/privacyPage.test.jsx src/components/information-page/contactPage.test.jsx",
     "test:e2e:privacy-preferences": "node e2e/privacyPreferences.e2e.js",
-    "test:service-pages": "vitest run src/components/service-pages src/pages/OrderReturnsPage.test.jsx src/pages/SearchResults.test.jsx src/admin/pages/ServicePageEditors.test.jsx src/admin/pages/workspace/publicPageCoverage.test.js"
+    "test:service-pages": "vitest run src/components/service-pages src/pages/OrderReturnsPage.test.jsx src/pages/SearchResults.test.jsx src/admin/pages/ServicePageEditors.test.jsx src/admin/pages/workspace/publicPageCoverage.test.js",
+    "test:store-installation": "vitest run src/lib/cleanStore.test.jsx src/lib/storefrontSectionVisibility.test.js src/components/Header.test.jsx src/components/StorefrontFooter.test.jsx"
   },
   "dependencies": {
     "axios": "^1.20.0",
@@ -86,7 +87,7 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-range": "^1.10.0",
-    "react-router-dom": "^7.18.2",
+    "react-router-dom": "^7.18.7",
     "react-toastify": "^11.0.5"
   },
   "devDependencies": {

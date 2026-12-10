@@ -15,13 +15,9 @@ const embeddedPreviewEditors = import.meta.glob(
     '../appearance/sections/ui/StorefrontSectionPreview.jsx',
     '../appearance/sections/editor/CardsEditor.jsx',
     '../appearance/sections/tiktok/TiktokSectionUI.jsx',
-    '../pages/CartPageEditor.jsx',
     '../pages/CatalogPageEditor.jsx',
-    '../pages/CheckoutPageEditor.jsx',
-    '../pages/FavoritesPageEditor.jsx',
-    '../pages/NotFoundPageEditor.jsx',
     '../pages/ProductDetailPageEditor.jsx',
-    '../pages/ThanksPageEditor.jsx',
+    '../pages/workspace/PageLivePreview.jsx',
   ],
   { eager: true, import: 'default', query: '?raw' }
 );

@@ -84,7 +84,7 @@ productTaxonomySchema.index(
     unique: true,
     partialFilterExpression: {
       archivedAt: null,
-      slug: { $type: 'string', $ne: '' },
+      slug: { $type: 'string', $gt: '' },
     },
   }
 );
@@ -99,7 +99,7 @@ productTaxonomySchema.index({
 
 productTaxonomySchema.pre(
   'validate',
-  function normalizeTaxonomy(next) {
+  function normalizeTaxonomy() {
     try {
       this.kind = cleanText(this.kind, 20).toLowerCase();
       this.name = cleanText(this.name, 120);
@@ -122,9 +122,9 @@ productTaxonomySchema.pre(
         this.parent = null;
       }
 
-      next();
+      return;
     } catch (error) {
-      next(error);
+      throw error;
     }
   }
 );

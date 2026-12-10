@@ -75,6 +75,7 @@ async function reserveFromStockRow({
       new: true,
       session,
       runValidators: false,
+      updatePipeline: true,
     }
   );
 
@@ -152,6 +153,7 @@ async function releaseReservedItems({
       buildReleaseStockUpdate(quantity),
       {
         session,
+        updatePipeline: true,
       }
     );
 

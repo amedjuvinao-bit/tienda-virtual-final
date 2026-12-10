@@ -176,7 +176,7 @@ FinanceBudgetSchema.index(
   { name: 'approvalLock.expiresAt_1' }
 );
 
-FinanceBudgetSchema.pre('validate', function normalizeBudget(next) {
+FinanceBudgetSchema.pre('validate', function normalizeBudget() {
   try {
     this.budgetKey = cleanLower(this.budgetKey, 220);
     this.periodKey = cleanText(this.periodKey, 7);
@@ -194,9 +194,9 @@ FinanceBudgetSchema.pre('validate', function normalizeBudget(next) {
       0,
       Math.floor(Number(this.controlRevision || 0))
     );
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

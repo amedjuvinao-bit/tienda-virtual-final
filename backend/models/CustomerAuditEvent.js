@@ -67,10 +67,10 @@ cloneDefinitions(CUSTOMER_AUDIT_INDEX_DEFINITIONS).forEach(({ key, options }) =>
   CustomerAuditEventSchema.index(key, options);
 });
 
-function rejectMutation(next) {
+function rejectMutation() {
   const error = new Error('Los eventos de auditoría de Clientes son inmutables.');
   error.code = 'CUSTOMER_AUDIT_IMMUTABLE';
-  next(error);
+  throw error;
 }
 
 [
@@ -83,9 +83,9 @@ function rejectMutation(next) {
   'findOneAndDelete',
 ].forEach((operation) => CustomerAuditEventSchema.pre(operation, rejectMutation));
 
-CustomerAuditEventSchema.pre('save', function preventExistingMutation(next) {
-  if (this.isNew) return next();
-  return rejectMutation(next);
+CustomerAuditEventSchema.pre('save', function preventExistingMutation() {
+  if (this.isNew) return;
+  return rejectMutation();
 });
 
 CustomerAuditEventSchema.statics.getEventTypes = function getEventTypes() {

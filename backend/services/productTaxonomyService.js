@@ -302,7 +302,8 @@ async function updateLegacyCategoryName(previousName, nextName) {
             },
           },
         },
-      ]
+      ],
+      { updatePipeline: true }
     ),
     InventoryStock.updateMany(
       {

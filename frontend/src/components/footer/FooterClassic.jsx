@@ -9,8 +9,9 @@ function clampNumber(value, min, max, fallback) {
   return Math.max(min, Math.min(max, n));
 }
 
-function buildFooterConfig(theme) {
+function buildFooterConfig(theme, store = {}) {
   const footer = theme?.footer || {};
+  const clean = theme?.contentProfile === 'clean';
 
   return {
     bgColor: footer.bgColor || "rgb(255,207,223)",
@@ -21,7 +22,7 @@ function buildFooterConfig(theme) {
     bottomBarBg: footer.bottomBarBg || "#FCDCE1",
     bottomBarTextColor: footer.bottomBarTextColor || "#D4AF37",
 
-    logoUrl: footer.logoUrl || "/LOGO1.png",
+    logoUrl: footer.logoUrl || (clean ? theme?.header?.logoLight || theme?.logo?.light || '' : "/LOGO1.png"),
     logoSizePx: clampNumber(footer.logoSizePx ?? 144, 60, 260, 144),
 
     footerHeightPx: clampNumber(footer.footerHeightPx ?? 420, 260, 900, 420),
@@ -62,7 +63,7 @@ function buildFooterConfig(theme) {
     socialIconSizePx: clampNumber(footer.socialIconSizePx ?? 48, 24, 90, 48),
     socialIconGapPx: clampNumber(footer.socialIconGapPx ?? 8, 0, 40, 8),
 
-    column1Title: footer.column1Title || "Rosa Boutique",
+    column1Title: footer.column1Title || (clean ? store.name || 'Nuestra tienda' : "Rosa Boutique"),
     column1Links: Array.isArray(footer.column1Links)
       ? footer.column1Links
       : [
@@ -89,7 +90,7 @@ function buildFooterConfig(theme) {
 
     copyright:
       footer.copyright ||
-      "© Rosa Boutique 2025. Todos los derechos reservados. Desarrollado por Amed Juvinao.",
+      (clean ? (store.name ? `© ${store.name}. Todos los derechos reservados.` : '') : "© Rosa Boutique 2025. Todos los derechos reservados. Desarrollado por Amed Juvinao."),
   };
 }
 
@@ -198,8 +199,8 @@ function FooterAccordionSection({
   );
 }
 
-export default function FooterSection({ theme, inheritBackground = false, preview = false }) {
-  const footer = useMemo(() => buildFooterConfig(theme), [theme]);
+export default function FooterSection({ theme, store, inheritBackground = false, preview = false }) {
+  const footer = useMemo(() => buildFooterConfig(theme, store), [theme, store]);
 
   const column1Links = sanitizeLinks(footer.column1Links);
   const column2Links = sanitizeLinks(footer.column2Links);
@@ -232,6 +233,8 @@ export default function FooterSection({ theme, inheritBackground = false, previe
     140
   );
 
+  if (theme?.footer?.enabled === false && !preview) return null;
+
   return (
     <footer
       className="relative mt-16 overflow-hidden rounded-[28px] sm:rounded-[32px]"
@@ -245,15 +248,15 @@ export default function FooterSection({ theme, inheritBackground = false, previe
         {/* Logo */}
         <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-10 md:px-8 md:pt-10">
           <div className="flex justify-center">
-            <img
+            {footer.logoUrl && <img
               src={footer.logoUrl}
-              alt="Rosa Boutique"
+              alt={footer.column1Title}
               draggable={false}
               className="block shrink-0 object-contain"
               style={{
                 width: `clamp(92px, 28vw, ${footer.logoSizePx}px)`,
               }}
-            />
+            />}
           </div>
         </div>
 

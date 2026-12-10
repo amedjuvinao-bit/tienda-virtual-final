@@ -1,6 +1,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Page = require("../models/Page");
+const SiteSettings = require("../models/SiteSettings");
 
 const router = express.Router();
 
@@ -16,6 +17,18 @@ const { CONTACT_SLUG, ensureContactPage } = require("../services/pages/contactPa
 const { HELP_SLUG, ensureHelpPage } = require("../services/pages/helpPage");
 const { CONSUMER_PAGES, ensureConsumerPages } = require("../services/pages/consumerPages");
 const INFORMATION_ROLE_SLUGS = new Map([["about", ABOUT_SLUG], ["contact", CONTACT_SLUG], ["help", HELP_SLUG], ...CONSUMER_PAGES.map(p => [p.role, p.slug])]);
+
+async function ensureBusinessPages() {
+  const settings = await SiteSettings.findOne().select('theme.contentProfile').lean();
+  // Fresh stores author their business pages through the existing page editor.
+  // Transactional pages (cart, checkout, etc.) remain available for every store.
+  if (settings?.theme?.contentProfile === 'clean') return;
+  await ensureAboutPage(Page);
+  await ensureContactPage(Page);
+  await ensureHelpPage(Page);
+  await ensureConsumerPages(Page);
+  await ensureCatalogPages(Page);
+}
 
 function normalizePageType(value) {
   const safe = String(value || "").trim().toLowerCase();
@@ -386,11 +399,7 @@ router.get("/", async (req, res) => {
     await ensureSystemFavoritesPage();
     await ensureSystemNotFoundPage();
     await ensureServicePages(Page);
-    await ensureAboutPage(Page);
-    await ensureContactPage(Page);
-    await ensureHelpPage(Page);
-    await ensureConsumerPages(Page);
-    await ensureCatalogPages(Page);
+    await ensureBusinessPages();
     const pages = await Page.find().sort({ createdAt: -1 });
     res.json(pages);
   } catch (error) {
@@ -408,11 +417,7 @@ router.get("/:value", async (req, res) => {
     await ensureSystemFavoritesPage();
     await ensureSystemNotFoundPage();
     await ensureServicePages(Page);
-    await ensureAboutPage(Page);
-    await ensureContactPage(Page);
-    await ensureHelpPage(Page);
-    await ensureConsumerPages(Page);
-    await ensureCatalogPages(Page);
+    await ensureBusinessPages();
 
     const rawValue = String(req.params.value || "").trim();
     const slug = rawValue.toLowerCase();

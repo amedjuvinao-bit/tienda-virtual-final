@@ -188,7 +188,7 @@ AdminRoleSchema.index({ deletedAt: 1 });
  * Hooks
  * ============================ */
 
-AdminRoleSchema.pre('validate', function (next) {
+AdminRoleSchema.pre('validate', function () {
   try {
     this.name = normalizeText(this.name);
     this.code = normalizeCode(this.code || this.name);
@@ -207,9 +207,9 @@ AdminRoleSchema.pre('validate', function (next) {
 
     this.permissions = normalizePermissions(this.permissions);
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

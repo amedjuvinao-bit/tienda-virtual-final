@@ -100,12 +100,12 @@ const ShippingSettingsSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-ShippingSettingsSchema.pre('validate', function (next) {
+ShippingSettingsSchema.pre('validate', function () {
   this.key = SHIPPING_SETTINGS_KEY;
   this.hasEnviaToken = Boolean(this.enviaTokenEncrypted);
   this.hasSandboxWebhookToken = Boolean(this.sandboxWebhookTokenEncrypted);
   this.hasWebhookSecret = Boolean(this.webhookSecretEncrypted);
-  next();
+  return;
 });
 
 ShippingSettingsSchema.methods.toSafeObject = function toSafeObject() {

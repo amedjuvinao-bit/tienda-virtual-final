@@ -1,6 +1,9 @@
 {
   "name": "backend",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "main": "index.js",
   "scripts": {
     "test:social-media-delivery": "node --test test/socialMediaRelay.test.js",
@@ -323,7 +326,10 @@
     "customers:merge-duplicates": "node scripts/mergeDuplicateCustomers.js",
     "customers:merge-duplicates:apply": "set CUSTOMERS_MERGE_APPLY=true&& node scripts/mergeDuplicateCustomers.js",
     "migrate:categories": "node scripts/migrate-categories.js",
-    "test:service-pages": "node scripts/testServicePagesContract.js"
+    "test:service-pages": "node scripts/testServicePagesContract.js",
+    "store:install": "node scripts/installStore.js",
+    "test:store-installation": "node --test test/storeInstallation.test.js",
+    "test:store-installation-integration": "node --test test/storeInstallation.integration.test.js"
   },
   "keywords": [],
   "author": "",
@@ -339,7 +345,7 @@
     "express-rate-limit": "^8.6.1",
     "i18n-iso-countries": "^7.11.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.24.2",
+    "mongoose": "^9.13.4",
     "multer": "^2.2.0",
     "nodemailer": "^10.0.13",
     "pdfkit": "^0.17.2",

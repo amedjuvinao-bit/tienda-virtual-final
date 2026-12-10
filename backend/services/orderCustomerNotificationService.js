@@ -374,7 +374,7 @@ function buildOrderWhatsAppPreview({ order = {}, event = null, store = {} }) {
 
   const customerName = getCustomerName(order);
   const orderNumber = cleanText(order.orderNumber, idValue(order._id) || '—');
-  const storeName = cleanText(store.name || store.businessName, 'Rosa Boutique');
+  const storeName = cleanText(store.name || store.businessName, 'Tienda');
   const story = eventStory(event || {}, order);
   const details = shipmentDetails(order, event || {});
   const updatedAt = event?.createdAt || order.updatedAt || order.createdAt || new Date();

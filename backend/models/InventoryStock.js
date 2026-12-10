@@ -335,7 +335,7 @@ InventoryStockSchema.index({ lastMovementAt: -1 });
  * Hooks
  * ============================ */
 
-InventoryStockSchema.pre('validate', function inventoryStockPreValidate(next) {
+InventoryStockSchema.pre('validate', function inventoryStockPreValidate() {
   try {
     if (!this.variant || typeof this.variant !== 'object') {
       this.variant = {
@@ -396,9 +396,9 @@ InventoryStockSchema.pre('validate', function inventoryStockPreValidate(next) {
       this.active = false;
     }
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

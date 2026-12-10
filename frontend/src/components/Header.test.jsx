@@ -21,6 +21,13 @@ beforeEach(() => { vi.clearAllMocks(); fetchSiteSettings.mockResolvedValue(setti
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('encabezado de la tienda', () => {
+  it('usa una identidad neutral al abrir una instalación limpia sin nombre ni logo', async () => {
+    fetchSiteSettings.mockResolvedValue({ store: {}, menus: { header: [] }, theme: { contentProfile: 'clean', header: {} } });
+    render(<MemoryRouter><Header /></MemoryRouter>);
+    const header = await screen.findByRole('banner');
+    expect(within(header).getAllByRole('img', { name: 'Tienda' }).length).toBeGreaterThan(0);
+    expect(header.textContent).not.toMatch(/rosa boutique/i);
+  });
   it.each(['atelier-sheet', 'drawer-left'])('mantiene el teclado dentro del menú %s y devuelve el foco al cerrarlo', async (layout) => {
     const rects = vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{ width: 100, height: 40 }]);
     try {

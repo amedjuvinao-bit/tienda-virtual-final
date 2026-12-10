@@ -320,7 +320,7 @@ for (const definition of ORDER_REFUND_INDEX_DEFINITIONS) {
   );
 }
 
-OrderRefundSchema.pre('validate', function normalizeRefund(next) {
+OrderRefundSchema.pre('validate', function normalizeRefund() {
   this.refundNumber = cleanUpper(this.refundNumber);
   this.orderNumber = cleanUpper(this.orderNumber);
   this.idempotencyKey = cleanText(this.idempotencyKey);
@@ -339,7 +339,7 @@ OrderRefundSchema.pre('validate', function normalizeRefund(next) {
     0
   );
 
-  next();
+  return;
 });
 
 module.exports =

@@ -199,7 +199,7 @@ const reservationItemSchema = new Schema(
   }
 );
 
-reservationItemSchema.pre('validate', function normalizeReservationVariant(next) {
+reservationItemSchema.pre('validate', function normalizeReservationVariant() {
   try {
     const identity = resolveVariantIdentity({
       variantKey: this.variantKey,
@@ -211,9 +211,9 @@ reservationItemSchema.pre('validate', function normalizeReservationVariant(next)
     this.size = identity.size;
     this.color = identity.color;
     this.variantAttributes = identity.attributes;
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 
@@ -393,7 +393,7 @@ inventoryReservationSchema.index({
   status: 1,
 });
 
-inventoryReservationSchema.pre('validate', function calculateReservationTotals(next) {
+inventoryReservationSchema.pre('validate', function calculateReservationTotals() {
   if (!Array.isArray(this.items)) {
     this.items = [];
   }
@@ -413,12 +413,11 @@ inventoryReservationSchema.pre('validate', function calculateReservationTotals(n
 
   this.total = Number(this.total || this.subtotal || 0);
 
-  next();
+  return;
 });
 
-inventoryReservationSchema.pre('validate', function generateReservationCode(next) {
+inventoryReservationSchema.pre('validate', function generateReservationCode() {
   if (this.reservationCode) {
-    next();
     return;
   }
 
@@ -433,7 +432,7 @@ inventoryReservationSchema.pre('validate', function generateReservationCode(next
 
   this.reservationCode = `RES-${datePart}-${randomPart}`;
 
-  next();
+  return;
 });
 
 inventoryReservationSchema.methods.isExpired = function isExpired() {
