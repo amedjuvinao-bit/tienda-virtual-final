@@ -522,7 +522,7 @@ function LegacyTiktokSection({ theme, posts = [] }) {
     100
   );
 
-  const profileUser = config.profileUser || "@rosaboutique35";
+  const profileUser = config.profileUser || (theme?.contentProfile === 'clean' ? '' : "@rosaboutique35");
 
   const mobileAccordionPosts = finalPosts.slice(0, 5);
   const effectiveMobileActiveId =

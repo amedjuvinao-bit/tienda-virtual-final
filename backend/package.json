@@ -323,7 +323,10 @@
     "customers:merge-duplicates": "node scripts/mergeDuplicateCustomers.js",
     "customers:merge-duplicates:apply": "set CUSTOMERS_MERGE_APPLY=true&& node scripts/mergeDuplicateCustomers.js",
     "migrate:categories": "node scripts/migrate-categories.js",
-    "test:service-pages": "node scripts/testServicePagesContract.js"
+    "test:service-pages": "node scripts/testServicePagesContract.js",
+    "store:install": "node scripts/installStore.js",
+    "test:store-installation": "node --test test/storeInstallation.test.js",
+    "test:store-installation-integration": "node --test test/storeInstallation.integration.test.js"
   },
   "keywords": [],
   "author": "",

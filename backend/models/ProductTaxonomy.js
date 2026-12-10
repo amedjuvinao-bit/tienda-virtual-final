@@ -84,7 +84,7 @@ productTaxonomySchema.index(
     unique: true,
     partialFilterExpression: {
       archivedAt: null,
-      slug: { $type: 'string', $ne: '' },
+      slug: { $type: 'string', $gt: '' },
     },
   }
 );

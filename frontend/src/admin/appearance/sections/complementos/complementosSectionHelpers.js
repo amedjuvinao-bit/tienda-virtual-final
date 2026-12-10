@@ -134,9 +134,11 @@ export function normalizeComplementosSectionConfig(input = {}) {
   const base = COMPLEMENTOS_SECTION_DEFAULTS.config;
 
   const oldDefaults = ["/ImgComplementos/ComplementosBanner.png", "/SeccionComplementos/Complementos.png"];
-  const source = asString(input?.imageSrc, base.imageSrc).trim() || base.imageSrc;
+  const defaultImage = input?.useDefaultMedia === false ? '' : base.imageSrc;
+  const source = asString(input?.imageSrc, defaultImage).trim() || defaultImage;
   const migratedDefault = oldDefaults.includes(source);
   return {
+    ...(input?.useDefaultMedia === false ? { useDefaultMedia: false } : {}),
     imageSrc: migratedDefault ? base.imageSrc : source,
     mobileImageSrc: asString(input?.mobileImageSrc,
       source === base.imageSrc || migratedDefault ? base.mobileImageSrc : "").trim(),

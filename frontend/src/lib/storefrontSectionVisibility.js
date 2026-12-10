@@ -13,6 +13,7 @@ function getSection(theme, id) {
 
 export function isStorefrontSectionVisible(theme, id) {
   const section = getSection(theme, id);
+  if (theme?.contentProfile === 'clean' && !section) return false;
   if (section?.enabled === false) return false;
   const config = section?.config || {};
 
@@ -25,7 +26,7 @@ export function isStorefrontSectionVisible(theme, id) {
   if (id === 'categorias') {
     const slides = Array.isArray(config.slides)
       ? config.slides
-      : CATEGORIAS_SECTION_DEFAULTS.config.slides;
+      : theme?.contentProfile === 'clean' ? [] : CATEGORIAS_SECTION_DEFAULTS.config.slides;
     return slides.some((slide) => slide?.enabled !== false);
   }
 
@@ -38,5 +39,6 @@ export function isStorefrontSectionVisible(theme, id) {
     );
   }
 
+  if (id === 'complementos' && theme?.contentProfile === 'clean') return Boolean(config.imageSrc?.trim());
   return id === 'complementos' || id === 'informacion';
 }

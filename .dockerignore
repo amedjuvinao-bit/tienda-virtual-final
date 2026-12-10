@@ -43,6 +43,7 @@ backend/scripts/*
 !backend/scripts/cleanupInactiveFavorites.js
 !backend/scripts/previewAbandonedCartRetention.js
 !backend/scripts/previewInactiveFavoriteRetention.js
+!backend/scripts/installStore.js
 !backend/scripts/data/
 backend/scripts/data/*
 !backend/scripts/data/factusMunicipalities.json

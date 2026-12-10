@@ -68,7 +68,7 @@ function Header() {
   const iconPresentation = resolveHeaderIcons(headerConfig);
   const footerConfig = theme.footer || {};
   const mobileMenuFeatureImage = headerConfig.mobileMenuFeatureImage || '';
-  const storeName = settings?.store?.name || 'Rosa Boutique';
+  const storeName = settings?.store?.name || (theme.contentProfile === 'clean' ? 'Tienda' : 'Rosa Boutique');
   const whatsappConfig = theme.global?.whatsapp || null;
 
   useEffect(() => {
@@ -448,7 +448,7 @@ function Header() {
           {/* Desktop */}
           <div className="hidden lg:flex w-full h-full items-center justify-between gap-4">
             <NavLink to="/" className="shrink-0 z-10">
-              <HeaderBrand src={chosenLogo} alternateSrc={alternateLogo} style={logoStyle} className="object-contain" />
+              <HeaderBrand src={chosenLogo} alternateSrc={alternateLogo} name={storeName} style={logoStyle} className="object-contain" />
             </NavLink>
 
             <nav
@@ -576,7 +576,7 @@ function Header() {
 
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <NavLink to="/" className="pointer-events-auto flex items-center justify-center">
-                <HeaderBrand src={chosenLogo} alternateSrc={alternateLogo} style={mobileLogoStyle} className="object-contain block" />
+                <HeaderBrand src={chosenLogo} alternateSrc={alternateLogo} name={storeName} style={mobileLogoStyle} className="object-contain block" />
               </NavLink>
             </div>
           </div>
@@ -633,7 +633,7 @@ function Header() {
             borderBottom: `${mobileMenuItemBorderWidthPx}px solid ${mobileMenuItemBorderColor}`,
           }}
         >
-          <HeaderBrand src={chosenLogo} alternateSrc={alternateLogo} className="h-12 object-contain" />
+          <HeaderBrand src={chosenLogo} alternateSrc={alternateLogo} name={storeName} className="h-12 object-contain" />
 
           <button
             type="button"

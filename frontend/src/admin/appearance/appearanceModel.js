@@ -181,6 +181,7 @@ export function buildThemeFromServer(themeRaw) {
   };
 
   return {
+    ...(t.contentProfile === 'clean' ? { contentProfile: 'clean' } : {}),
     colors: {
       primary: "",
       secondary: "",

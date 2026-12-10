@@ -641,12 +641,12 @@ productSchema.index(
 );
 productSchema.index(
   { slug: 1 },
-  { unique: true, partialFilterExpression: { slug: { $type: 'string', $ne: '' } } }
+  { unique: true, partialFilterExpression: { slug: { $type: 'string', $gt: '' } } }
 );
 productSchema.index({ title: 'text', description: 'text' });
 productSchema.index(
   { barcode: 1 },
-  { unique: true, partialFilterExpression: { barcode: { $type: 'string', $ne: '' } } }
+  { unique: true, partialFilterExpression: { barcode: { $type: 'string', $gt: '' } } }
 );
 
 function normalizeUniqueStringArray(arr) {
