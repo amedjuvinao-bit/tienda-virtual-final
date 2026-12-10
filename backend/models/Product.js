@@ -132,7 +132,7 @@ const ProductVariantSchema = new mongoose.Schema(
   { _id: false }
 );
 
-ProductVariantSchema.pre('validate', function normalizeVariantBeforeValidate(next) {
+ProductVariantSchema.pre('validate', function normalizeVariantBeforeValidate() {
   try {
     this.size = cleanText(this.size, 80);
     this.color = cleanText(this.color, 120);
@@ -164,9 +164,9 @@ ProductVariantSchema.pre('validate', function normalizeVariantBeforeValidate(nex
     this.sortOrder = Math.max(0, Math.floor(Number(this.sortOrder || 0)));
     this.active = this.active !== false;
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 
@@ -753,7 +753,7 @@ function normalizeColorToHex(value) {
 }
 
 // Autogenera SKU si no viene
-productSchema.pre('validate', async function (next) {
+productSchema.pre('validate', async function () {
   try {
     this.sku = normalizeSkuValue(this.sku);
     this.barcode = normalizeBarcodeValue(this.barcode);
@@ -998,14 +998,14 @@ productSchema.pre('validate', async function (next) {
       this.active = this.visible !== false;
     }
 
-    next();
+    return;
   } catch (err) {
-    next(err);
+    throw err;
   }
 });
 
 // Marca si al guardar debe sincronizar la ficha comercial con InventoryStock.
-productSchema.pre('save', function markProductInventorySync(next) {
+productSchema.pre('save', function markProductInventorySync() {
   try {
     this.$locals = this.$locals || {};
     this.$locals.syncInventoryAfterSave =
@@ -1029,22 +1029,22 @@ productSchema.pre('save', function markProductInventorySync(next) {
       this.isModified('cost') ||
       this.isModified('averageCost');
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 
 // Autogenera/actualiza SLUG desde el título y garantiza unicidad
-productSchema.pre('save', async function (next) {
+productSchema.pre('save', async function () {
   try {
     // Sin cambios en título y ya hay slug → no tocar
-    if (!this.isModified('title') && this.slug) return next();
+    if (!this.isModified('title') && this.slug) return;
 
     const base = slugify(this.title || '');
     if (!base) {
       this.slug = undefined;
-      return next();
+      return;
     }
 
     let candidate = base;
@@ -1062,15 +1062,15 @@ productSchema.pre('save', async function (next) {
     }
 
     this.slug = candidate;
-    next();
+    return;
   } catch (err) {
-    next(err);
+    throw err;
   }
 });
 
 // Mantén stock heredado en sync con inventory (suma variantes) si cambia.
 // La fuente profesional por sede es InventoryStock.
-productSchema.pre('save', function (next) {
+productSchema.pre('save', function () {
   try {
     if (this.isModified('inventory') && Array.isArray(this.inventory)) {
       const preserveInitialSimpleStock =
@@ -1089,9 +1089,9 @@ productSchema.pre('save', function (next) {
         }, 0);
       }
     }
-    next();
+    return;
   } catch (e) {
-    next(e);
+    throw e;
   }
 });
 

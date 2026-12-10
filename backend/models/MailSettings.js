@@ -203,7 +203,7 @@ const MailSettingsSchema = new mongoose.Schema(
   }
 );
 
-MailSettingsSchema.pre('validate', function (next) {
+MailSettingsSchema.pre('validate', function () {
   try {
     this.key = MAIL_SETTINGS_KEY;
     this.provider = normalizeProvider(this.provider);
@@ -236,9 +236,9 @@ MailSettingsSchema.pre('validate', function (next) {
 
     this.hasSmtpPassword = Boolean(this.smtpPasswordEncrypted);
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

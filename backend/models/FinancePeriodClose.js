@@ -126,7 +126,7 @@ FINANCE_PERIOD_CLOSE_INDEX_DEFINITIONS.forEach(({ key, options }) => {
   FinancePeriodCloseSchema.index({ ...key }, { ...options });
 });
 
-FinancePeriodCloseSchema.pre('validate', function normalizePeriodClose(next) {
+FinancePeriodCloseSchema.pre('validate', function normalizePeriodClose() {
   try {
     this.closeKey = cleanLower(this.closeKey, 120);
     this.periodKey = cleanText(this.periodKey, 7);
@@ -135,9 +135,9 @@ FinancePeriodCloseSchema.pre('validate', function normalizePeriodClose(next) {
       : 'provisional';
     this.revision = Math.max(0, Math.floor(Number(this.revision || 0)));
     this.snapshotHash = cleanLower(this.snapshotHash, 64);
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

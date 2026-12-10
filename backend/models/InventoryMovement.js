@@ -559,7 +559,7 @@ InventoryMovementSchema.index({ deletedAt: 1, createdAt: -1 });
  * Hooks
  * ============================ */
 
-InventoryMovementSchema.pre('validate', async function inventoryMovementPreValidate(next) {
+InventoryMovementSchema.pre('validate', async function inventoryMovementPreValidate() {
   try {
     this.type = normalizeMovementType(this.type);
     this.direction = resolveDirectionFromType(this.type);
@@ -630,20 +630,20 @@ InventoryMovementSchema.pre('validate', async function inventoryMovementPreValid
     this.totalCost = cleanPositiveNumber(this.totalCost || this.unitCost * this.quantity);
 
     if (this.direction === 'in' && !this.branchTo) {
-      return next(new Error('Los movimientos de entrada requieren una sede destino.'));
+      throw new Error('Los movimientos de entrada requieren una sede destino.');
     }
 
     if (this.direction === 'out' && !this.branchFrom) {
-      return next(new Error('Los movimientos de salida requieren una sede origen.'));
+      throw new Error('Los movimientos de salida requieren una sede origen.');
     }
 
     if (this.direction === 'transfer') {
       if (!this.branchFrom || !this.branchTo) {
-        return next(new Error('Los traslados requieren sede origen y sede destino.'));
+        throw new Error('Los traslados requieren sede origen y sede destino.');
       }
 
       if (String(this.branchFrom) === String(this.branchTo)) {
-        return next(new Error('La sede origen y la sede destino no pueden ser la misma.'));
+        throw new Error('La sede origen y la sede destino no pueden ser la misma.');
       }
     }
 
@@ -663,9 +663,9 @@ InventoryMovementSchema.pre('validate', async function inventoryMovementPreValid
       this.requestedAt = this.createdAt || new Date();
     }
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

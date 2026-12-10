@@ -1393,6 +1393,7 @@ async function applyPosInventoryOut({ order, validatedItems = [], branch, admin 
         new: true,
         session,
         runValidators: false,
+        updatePipeline: true,
       }
     );
 

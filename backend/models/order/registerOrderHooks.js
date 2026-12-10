@@ -7,20 +7,20 @@ const {
 const { applyOrderTimelineRetention } = require('./timelinePolicy');
 
 function registerOrderHooks(OrderSchema) {
-  OrderSchema.pre('validate', function (next) {
+  OrderSchema.pre('validate', function () {
     try {
       normalizeOrderIdentity(this);
       const validationError = normalizeOrderItems(this);
-      if (validationError) return next(validationError);
+      if (validationError) throw validationError;
       normalizeOrderPayment(this);
       normalizeOrderPosInventory(this);
-      next();
+      return;
     } catch (error) {
-      next(error);
+      throw error;
     }
   });
 
-  OrderSchema.pre('save', function (next) {
+  OrderSchema.pre('save', function () {
     if (this.isNew) {
       this.timeline = this.timeline || [];
       if (
@@ -48,7 +48,7 @@ function registerOrderHooks(OrderSchema) {
       }
     }
     applyOrderTimelineRetention(this);
-    next();
+    return;
   });
 }
 

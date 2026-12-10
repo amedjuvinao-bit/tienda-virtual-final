@@ -1,16 +1,72 @@
 'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
 const { createHash } = require('node:crypto');
 
 // Use the application's schema definitions, including their unique, partial
 // and TTL indexes. Do not run migration scripts or drop existing indexes.
 function installationModels(mongoose) {
-  const directory = path.resolve(__dirname, '../../models');
-  for (const filename of fs.readdirSync(directory).filter(name => /^[A-Z].*\.js$/.test(name)).sort()) {
-    require(path.join(directory, filename));
-  }
+  // Literal imports keep every model visible to the CommonJS dependency check.
+  require('../../models/AdminAuditLog');
+  require('../../models/AdminLoginAudit');
+  require('../../models/AdminRole');
+  require('../../models/AdminSecurityAlert');
+  require('../../models/AdminSession');
+  require('../../models/AdminTwoFactorChallenge');
+  require('../../models/AdminUser');
+  require('../../models/BackupPreference');
+  require('../../models/BillingActivationState');
+  require('../../models/BillingInvoiceRecoveryTask');
+  require('../../models/Branch');
+  require('../../models/Cart');
+  require('../../models/CashJourneyClose');
+  require('../../models/CashSession');
+  require('../../models/City');
+  require('../../models/ConsumerCase');
+  require('../../models/Counter');
+  require('../../models/Country');
+  require('../../models/Coupon');
+  require('../../models/CouponRedemption');
+  require('../../models/Customer');
+  require('../../models/CustomerAuditEvent');
+  require('../../models/CustomerFollowUp');
+  require('../../models/DashboardGoal');
+  require('../../models/ElectronicInvoice');
+  require('../../models/Favorite');
+  require('../../models/FinanceBudget');
+  require('../../models/FinanceCostCenter');
+  require('../../models/FinanceExpense');
+  require('../../models/FinancePeriodClose');
+  require('../../models/IdempotencyKey');
+  require('../../models/InstagramFeedPage');
+  require('../../models/InstagramSettings');
+  require('../../models/InventoryMovement');
+  require('../../models/InventoryReservation');
+  require('../../models/InventoryStock');
+  require('../../models/MailSettings');
+  require('../../models/ManualPaymentConfirmation');
+  require('../../models/NewsletterConsentEvent');
+  require('../../models/Order');
+  require('../../models/OrderCustomerNotification');
+  require('../../models/OrderEvent');
+  require('../../models/OrderNote');
+  require('../../models/OrderRefund');
+  require('../../models/OrderReturn');
+  require('../../models/OrderReturnPolicy');
+  require('../../models/Page');
+  require('../../models/PaymentAttempt');
+  require('../../models/PosHeldSale');
+  require('../../models/Product');
+  require('../../models/ProductTaxonomy');
+  require('../../models/Region');
+  require('../../models/ShippingOperation');
+  require('../../models/ShippingSettings');
+  require('../../models/ShippingWebhookEvent');
+  require('../../models/SiteSettings');
+  require('../../models/StoreCredit');
+  require('../../models/StoreCreditUsage');
+  require('../../models/Subscriber');
+  require('../../models/TiktokFeedPage');
+  require('../../models/TiktokSettings');
   return mongoose.modelNames().sort().map(name => mongoose.model(name));
 }
 

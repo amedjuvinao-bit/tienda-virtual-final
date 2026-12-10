@@ -117,7 +117,7 @@ function cleanStringArray(values = []) {
   return result;
 }
 
-CouponSchema.pre('validate', function normalizeCoupon(next) {
+CouponSchema.pre('validate', function normalizeCoupon() {
   try {
     this.code = String(this.code || '').trim().toUpperCase();
     this.name = String(this.name || '').trim();
@@ -183,9 +183,9 @@ CouponSchema.pre('validate', function normalizeCoupon(next) {
       this.invalidate('allowedChannels', 'Debes habilitar al menos un canal de venta.');
     }
 
-    next();
+    return;
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 

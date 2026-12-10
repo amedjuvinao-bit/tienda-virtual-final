@@ -142,7 +142,7 @@ const OrderReturnPolicySchema = new Schema(
   { timestamps: true }
 );
 
-OrderReturnPolicySchema.pre('validate', function normalizePolicy(next) {
+OrderReturnPolicySchema.pre('validate', function normalizePolicy() {
   if (!this.riskControls) this.riskControls = {};
   this.key = cleanLower(this.key || 'default', 80);
   this.windowDays = cleanInteger(this.windowDays, 30, 1, 365);
@@ -234,7 +234,7 @@ OrderReturnPolicySchema.pre('validate', function normalizePolicy(next) {
       return true;
     })
     .sort((left, right) => right.priority - left.priority || left.key.localeCompare(right.key));
-  next();
+  return;
 });
 
 module.exports =

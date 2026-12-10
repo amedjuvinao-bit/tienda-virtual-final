@@ -7,9 +7,24 @@ const { buildFreshStoreSettings, buildTechnicalGeography } = require('../service
 const { buildDefaultSettings } = require('../services/siteSettingsDocumentService');
 const { assertStoreInstallationReady } = require('../services/installation/startupGuard');
 const { ensureCatalogPages } = require('../services/pages/catalogPages');
+const fs = require('node:fs');
+const path = require('node:path');
+const mongoose = require('mongoose');
+const { installationModels } = require('../services/installation/modelRegistry');
 
 const identity = { storeId: 'tienda-nueva', databaseName: 'tienda_nueva' };
 const uri = 'mongodb://127.0.0.1:27017/tienda_nueva';
+
+test('el registro del instalador incluye todos los modelos sin abrir una conexión', () => {
+  const models = installationModels(mongoose);
+  const directory = path.resolve(__dirname, '../models');
+  const expected = fs.readdirSync(directory)
+    .filter(name => /^[A-Z].*\.js$/.test(name))
+    .map(filename => require(path.join(directory, filename)));
+  for (const model of expected) assert(models.includes(model), model.modelName);
+  assert.equal(models.length, new Set(models.map(model => model.modelName)).size);
+  assert.equal(mongoose.connection.readyState, 0);
+});
 
 test('el comando consulta por defecto y exige un destino explícito', () => {
   assert.equal(parseInstallationArguments(['--store=tienda-nueva', '--database=tienda_nueva']).mode, 'plan');

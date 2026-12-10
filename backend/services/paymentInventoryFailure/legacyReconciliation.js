@@ -142,7 +142,7 @@ async function reverseLegacyFailureAllocation({ order, planItem, session, now })
         },
       },
     ],
-    { new: true, session, runValidators: false }
+    { new: true, session, runValidators: false, updatePipeline: true }
   );
   if (!updatedStock) {
     throw createFailureError(

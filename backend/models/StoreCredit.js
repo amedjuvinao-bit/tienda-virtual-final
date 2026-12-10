@@ -65,7 +65,7 @@ const StoreCreditSchema = new Schema(
 
 StoreCreditSchema.index({ customerKey: 1, status: 1, expiresAt: 1 });
 
-StoreCreditSchema.pre('validate', function normalizeStoreCredit(next) {
+StoreCreditSchema.pre('validate', function normalizeStoreCredit() {
   this.creditNumber = cleanUpper(this.creditNumber, 90);
   this.currency = cleanUpper(this.currency || 'COP', 12);
   this.sourceOrderNumber = cleanUpper(this.sourceOrderNumber, 90);
@@ -74,7 +74,7 @@ StoreCreditSchema.pre('validate', function normalizeStoreCredit(next) {
   this.originalAmount = cleanMoney(this.originalAmount);
   this.balance = Math.min(this.originalAmount, cleanMoney(this.balance));
   if (this.balance <= 0 && this.status === 'active') this.status = 'depleted';
-  next();
+  return;
 });
 
 module.exports =

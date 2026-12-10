@@ -217,7 +217,7 @@ async function restoreLegacyAllocation({
         },
       },
     ],
-    { new: true, session, runValidators: false }
+    { new: true, session, runValidators: false, updatePipeline: true }
   );
 
   if (!updatedStock) {

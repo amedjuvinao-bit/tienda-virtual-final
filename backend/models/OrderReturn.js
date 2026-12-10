@@ -302,7 +302,7 @@ OrderReturnSchema.index({ 'customerSnapshot.phone': 1, requestedAt: -1 });
   OrderReturnSchema.index(key, options);
 }
 
-OrderReturnSchema.pre('validate', function normalizeOrderReturn(next) {
+OrderReturnSchema.pre('validate', function normalizeOrderReturn() {
   this.returnNumber = cleanUpper(this.returnNumber);
   this.orderNumber = cleanUpper(this.orderNumber);
   this.reasonSummary = cleanText(this.reasonSummary);
@@ -324,7 +324,7 @@ OrderReturnSchema.pre('validate', function normalizeOrderReturn(next) {
     ),
     0
   );
-  next();
+  return;
 });
 
 module.exports =

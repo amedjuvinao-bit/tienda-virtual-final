@@ -46,10 +46,17 @@ function buildSchemaFingerprint(schema, excludedPaths = []) {
     ),
     nested: Object.keys(schema.nested || {}).sort(),
     singleNested: Object.keys(schema.singleNestedPaths || {}).filter(isIncluded).sort(),
-    indexes: schema.indexes(),
+    // Mongoose 9 omite background y agrega dos hooks internos. Normalizamos
+    // esas diferencias del driver para conservar la huella original del negocio.
+    indexes: schema.indexes().map(([key, options]) => [
+      key,
+      { ...options, background: options.background ?? true },
+    ]),
     pre: Object.fromEntries(
       [...schema.s.hooks._pres.entries()]
-        .map(([name, hooks]) => [name, hooks.length])
+        .map(([name, hooks]) => [name, hooks.filter(({ fn }) =>
+          !['trackTransactionPreDeleteOne', 'shardingPluginPreUpdateOne'].includes(fn.name)
+        ).length])
         .sort(([left], [right]) => left.localeCompare(right))
     ),
     post: Object.fromEntries(
@@ -211,9 +218,7 @@ async function validateBehaviorParity() {
     .get('save')
     ?.find(({ fn }) => String(fn).includes('Estado inicial'));
   assert.ok(saveHook, 'No se encontró el hook de timeline inicial de Order.');
-  await new Promise((resolve, reject) => {
-    saveHook.fn.call(order, (error) => (error ? reject(error) : resolve()));
-  });
+  await saveHook.fn.call(order);
   assert.deepStrictEqual(
     order.timeline.map(({ type, statusTo, message, by }) => ({
       type,
