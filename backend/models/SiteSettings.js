@@ -700,6 +700,15 @@ const BillingHistoryEntrySchema = new Schema(
 /* ========== SiteSettings ========== */
 const SiteSettingsSchema = new Schema(
   {
+    // Private navigation progress, independent of every business setting.
+    storeSetup: {
+      type: new Schema({
+        currentStep: { type: String, enum: ['empresa', 'apariencia', 'catalogo', 'pagos', 'envios', 'correo'], default: 'empresa' },
+        revision: { type: Number, min: 0, default: 0 },
+      }, { _id: false }),
+      default: undefined,
+      select: false,
+    },
     // ✅ URL pública de la tienda para QR de factura
     publicUrl: { type: String, default: "" },
 

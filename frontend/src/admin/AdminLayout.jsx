@@ -69,6 +69,7 @@ import useAdminModuleLoading from './loading/useAdminModuleLoading';
 import { getRememberedAdminLoader, normalizeAdminLoader } from './loading/adminLoaderConfig';
 import './theme/adminModuleHero.css';
 import './theme/adminMobileSystem.css';
+import { StoreSetupProvider, StoreSetupNotice } from './setup/StoreSetupContext';
 
 const ADMIN_REVIEW_SEEN_KEY = 'admin_seen_review_ids';
 const ADMIN_SIDEBAR_COLLAPSED_KEY = 'admin_sidebar_collapsed';
@@ -202,7 +203,7 @@ export default function AdminLayout({ initialSettings }) {
         const headerLogo =
           settings?.theme?.header?.logoLight ||
           settings?.theme?.header?.logoDark ||
-          settings?.theme?.logo ||
+          (typeof settings?.theme?.logo === 'string' ? settings.theme.logo : settings?.theme?.logo?.light || settings?.theme?.logo?.dark) ||
           '';
 
         if (!alive) return;
@@ -474,7 +475,10 @@ export default function AdminLayout({ initialSettings }) {
 
   const visibleMainLinks = filterLinksByPermission(adminUser, mainLinks);
   const visibleDesignLinks = filterLinksByPermission(adminUser, designLinks);
-  const visibleConfigSublinks = filterLinksByPermission(adminUser, CONFIG_SUBLINKS);
+  const storeSetupEnabled = initialSettings?.theme?.contentProfile === 'clean' && activeAdminRole === 'owner' && !twoFactorSetupRequired;
+  const visibleConfigSublinks = filterLinksByPermission(adminUser, storeSetupEnabled
+    ? [{ to: '/admin/configuracion/inicio', label: 'Preparar tienda', icon: ClipboardList }, ...CONFIG_SUBLINKS]
+    : CONFIG_SUBLINKS);
   const hasVisibleConfigLinks = visibleConfigSublinks.length > 0;
   const mobilePrimaryPaths = new Set([
     '/admin/dashboard',
@@ -2611,11 +2615,14 @@ export default function AdminLayout({ initialSettings }) {
                   <AdminLoadingScreen compact model={loaderModel} message="Cargando módulo…" />
                 </div>
               )}
+              <StoreSetupProvider enabled={storeSetupEnabled}>
+              <StoreSetupNotice />
               <Suspense fallback={
                 <AdminLoadingScreen compact model={loaderModel} message="Abriendo módulo…" />
               }>
                 <Outlet />
               </Suspense>
+              </StoreSetupProvider>
             </section>
           </main>
         </div>

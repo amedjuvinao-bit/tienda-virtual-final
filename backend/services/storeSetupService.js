@@ -1,0 +1,107 @@
+'use strict';
+
+const SiteSettings = require('../models/SiteSettings');
+const MailSettings = require('../models/MailSettings');
+const Product = require('../models/Product');
+const ProductTaxonomy = require('../models/ProductTaxonomy');
+const { buildPublicProductFilter } = require('../lib/products/productPublicView');
+const { validateStoreSettings, StoreSettingsError } = require('./storeSettingsService');
+const { buildPaymentSettingsResponse } = require('./paymentSettingsService');
+const { buildShippingRatesResponse } = require('./shippingRatesService');
+const { buildReadiness: mailReadiness } = require('./mailSettingsService');
+
+const STEPS = Object.freeze(['empresa', 'apariencia', 'catalogo', 'pagos', 'envios', 'correo']);
+
+class StoreSetupError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+    this.code = 'STORE_SETUP_ERROR';
+  }
+}
+
+function check(label, ready) { return { label, ready: ready === true }; }
+function step(id, checks, testing = false) {
+  return { id, checks, status: checks.every(item => item.ready) ? (testing ? 'testing' : 'complete') : 'pending' };
+}
+
+// Only booleans, counts and fixed labels leave this service. No credential,
+// fiscal document, SMTP address or configuration object is returned.
+function buildSetupResponse(settings, mail, catalog = {}) {
+  if (settings?.theme?.contentProfile !== 'clean') return { ok: true, enabled: false };
+  let companyErrors = [];
+  try { validateStoreSettings(settings.store || {}); }
+  catch (error) {
+    if (!(error instanceof StoreSettingsError)) throw error;
+    companyErrors = error.details;
+  }
+  const payment = buildPaymentSettingsResponse(settings);
+  const shipping = buildShippingRatesResponse(settings);
+  const email = mailReadiness(mail || {}, settings.store || {});
+  const identityFields = new Set(['name', 'businessName', 'website']);
+  const contactFields = new Set(['email', 'phone', 'whatsapp', 'supportEmail']);
+  const steps = [
+    step('empresa', [
+      check('Nombre e identidad de la tienda', !companyErrors.some(item => identityFields.has(item.field))),
+      check('Correo y teléfonos de contacto', !companyErrors.some(item => contactFields.has(item.field))),
+      check('Dirección, municipio y horario de operación', !companyErrors.some(item => !identityFields.has(item.field) && !contactFields.has(item.field))),
+    ]),
+    step('apariencia', [check('Primera versión del diseño guardada', Number(settings.appearanceRevision) > 0)]),
+    step('catalogo', [
+      check('Al menos una categoría activa', Number(catalog.categories) > 0),
+      check('Al menos un producto activo y visible en una categoría activa', Number(catalog.products) > 0),
+    ]),
+    step('pagos', [
+      check('Medio de pago seleccionado y activado', payment.settings.active && Boolean(payment.settings.provider)),
+      check('Datos requeridos del medio de pago completos', payment.readiness[payment.settings.provider]?.ready === true),
+    ], payment.settings.provider !== 'manual' && payment.settings.mode !== 'production'),
+    step('envios', [
+      check('Decisión de tarifas guardada', Number(settings.shippingRatesRevision) > 0),
+      check('Tarifas y ubicación de origen válidas', shipping.readiness.ready && shipping.readiness.originReady),
+    ]),
+    step('correo', [...email.checks.map(item => check(item.label, item.ready)), check('Envío de correos activado', email.active)]),
+  ];
+  const completed = steps.filter(item => item.status === 'complete').length;
+  const savedStep = settings.storeSetup?.currentStep;
+  return {
+    ok: true, enabled: true, storefrontStatus: 'preparing',
+    currentStep: STEPS.includes(savedStep) ? savedStep : steps.find(item => item.status !== 'complete')?.id || STEPS[0],
+    revision: settings.storeSetup?.revision || 0,
+    completed, total: STEPS.length, configurationComplete: completed === STEPS.length,
+    steps,
+  };
+}
+
+async function getStoreSetup({ Settings = SiteSettings, Mail = MailSettings, Products = Product, Taxonomy = ProductTaxonomy } = {}) {
+  const settings = await Settings.findOne().select('store theme appearanceRevision shippingRatesRevision +storeSetup').lean();
+  if (settings?.theme?.contentProfile !== 'clean') return { ok: true, enabled: false };
+  const [mail, categories] = await Promise.all([
+    Mail.findOne({ key: 'main' }).select('+lastTestFingerprint').lean(),
+    Taxonomy.find({ kind: 'category', active: true, archivedAt: null }).select('_id').lean(),
+  ]);
+  const products = categories.length ? await Products.countDocuments(buildPublicProductFilter({ categoryRefs: { $in: categories.map(item => item._id) } })) : 0;
+  return buildSetupResponse(settings, mail, { products, categories: categories.length });
+}
+
+function validateProgress(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+      Object.keys(input).some(key => !['currentStep', 'revision'].includes(key)) ||
+      !STEPS.includes(input.currentStep) || !Number.isSafeInteger(input.revision) || input.revision < 0) {
+    throw new StoreSetupError('Selecciona un paso válido y recarga el asistente antes de continuar.');
+  }
+  return input;
+}
+
+async function saveStoreSetup(input, { Settings = SiteSettings } = {}) {
+  const { currentStep, revision } = validateProgress(input);
+  const revisionFilter = revision === 0
+    ? { $or: [{ 'storeSetup.revision': 0 }, { 'storeSetup.revision': { $exists: false } }] }
+    : { 'storeSetup.revision': revision };
+  const result = await Settings.findOneAndUpdate({ 'theme.contentProfile': 'clean', ...revisionFilter }, {
+    $set: { 'storeSetup.currentStep': currentStep }, $inc: { 'storeSetup.revision': 1 },
+  }, { new: true, runValidators: true, timestamps: false }).select('+storeSetup').lean();
+  if (!result) throw new StoreSetupError('El avance cambió en otra sesión o esta tienda no usa el asistente. Actualiza para continuar.', 409);
+  return { ok: true, currentStep: result.storeSetup.currentStep, revision: result.storeSetup.revision };
+}
+
+module.exports = { STEPS, StoreSetupError, buildSetupResponse, getStoreSetup, saveStoreSetup, validateProgress };

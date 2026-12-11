@@ -82,6 +82,7 @@ function redactSecrets(value, path = '', credentialStatus = {}) {
 function buildAdminSiteSettings(rawSettings) {
   const credentialStatus = {};
   const safe = redactSecrets(clone(rawSettings) || {}, '', credentialStatus);
+  delete safe.storeSetup;
 
   return {
     ...safe,
@@ -91,6 +92,9 @@ function buildAdminSiteSettings(rawSettings) {
 
 function buildPublicSiteSettings(rawSettings) {
   const safe = buildAdminSiteSettings(rawSettings);
+  if (process.env.STORE_INSTANCE_MODE === 'fresh' || safe.theme?.contentProfile === 'clean') {
+    safe.storefrontStatus = 'preparing';
+  }
 
   delete safe._credentialStatus;
   delete safe.billing;
