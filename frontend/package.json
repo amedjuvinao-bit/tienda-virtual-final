@@ -78,7 +78,9 @@
     "test:privacy-preferences": "node scripts/testLocalFonts.mjs && vitest run src/lib/privacyPreferences.test.js src/components/privacy src/checkout/page/useCheckoutConfiguration.test.jsx src/components/consumer/privacyPage.test.jsx src/components/information-page/contactPage.test.jsx",
     "test:e2e:privacy-preferences": "node e2e/privacyPreferences.e2e.js",
     "test:service-pages": "vitest run src/components/service-pages src/pages/OrderReturnsPage.test.jsx src/pages/SearchResults.test.jsx src/admin/pages/ServicePageEditors.test.jsx src/admin/pages/workspace/publicPageCoverage.test.js",
-    "test:store-installation": "vitest run src/lib/cleanStore.test.jsx src/lib/storefrontSectionVisibility.test.js src/components/Header.test.jsx src/components/StorefrontFooter.test.jsx"
+    "test:store-installation": "vitest run src/lib/cleanStore.test.jsx src/lib/storefrontSectionVisibility.test.js src/components/Header.test.jsx src/components/StorefrontFooter.test.jsx",
+    "test:store-setup": "vitest run src/admin/setup src/components/StorePreparationBoundary.test.jsx",
+    "test:e2e:store-setup": "node e2e/storeSetup.e2e.js"
   },
   "dependencies": {
     "axios": "^1.20.0",

@@ -1299,6 +1299,19 @@ const ADMIN_ROUTE_PERMISSION_RULES = [
   },
   {
     method: 'GET',
+    path: '/api/admin/store-setup',
+    permission: 'settings:store',
+    description: 'Consultar el asistente de preparación del propietario.',
+  },
+  {
+    method: 'PUT',
+    path: '/api/admin/store-setup',
+    permission: 'settings:store',
+    description: 'Guardar el paso del asistente sin modificar datos del negocio.',
+    audit: true,
+  },
+  {
+    method: 'GET',
     path: '/api/admin/store-settings',
     permission: 'settings:store',
     description: 'Consultar los datos operativos del módulo Tienda.',

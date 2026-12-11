@@ -40,6 +40,7 @@ export const ADMIN_ROUTE_PERMISSIONS = {
 
   configuracion: ['settings:view'],
   'configuracion/empresa': ['settings:store'],
+  'configuracion/inicio': [],
   'configuracion/sedes': ['branches:view'],
   'configuracion/facturacion': ['settings:billing'],
   'configuracion/pagos': ['settings:payments'],
@@ -240,6 +241,7 @@ export function getRequiredPermissionsForAdminPath(pathname) {
 }
 
 export function canAccessAdminPath(user, pathname) {
+  if (normalizePath(pathname) === 'configuracion/inicio') return getAdminUserRole(user) === 'owner';
   if (normalizePath(pathname) === 'ordenes/reclamos') return ['owner', 'admin'].includes(getAdminUserRole(user));
   if (normalizePath(pathname) === 'configuracion/respaldos') {
     return getAdminUserRole(user) === 'owner';

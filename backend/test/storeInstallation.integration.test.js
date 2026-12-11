@@ -8,6 +8,7 @@ const mongoose = require('mongoose');
 const { installationModels, missingInstallationIndexes } = require('../services/installation/modelRegistry');
 const { installStore } = require('../services/installation/installStore');
 const { assertStoreInstallationReady, INSTALLATION_COLLECTION } = require('../services/installation/startupGuard');
+const { getStoreSetup, saveStoreSetup } = require('../services/storeSetupService');
 
 const testUri = process.env.STORE_INSTALLATION_TEST_MONGO_URI;
 
@@ -121,6 +122,41 @@ test('instalación independiente sobre MongoDB desechable', { skip: !testUri, ti
     assert.equal((await mongoose.connection.db.collection(INSTALLATION_COLLECTION).findOne()).status, 'failed');
     assert.equal((await installStore(options)).ready, true);
     assert.equal(await get('AdminUser').countDocuments(), 1);
+  }));
+
+  await t.test('el asistente conserva datos, consulta sin escrituras y protege avance concurrente', () => inDatabase('setup', async options => {
+    await installStore(options);
+    const before = await snapshot();
+    const initial = await getStoreSetup();
+    assert.equal(initial.completed, 0);
+    assert.equal(initial.storefrontStatus, 'preparing');
+    assert.equal(await snapshot(), before);
+    const original = await get('SiteSettings').findOne().lean();
+    await saveStoreSetup({ currentStep: 'apariencia', revision: 0 });
+    assert.equal((await getStoreSetup()).currentStep, 'apariencia');
+    assert.equal((await get('SiteSettings').findOne().lean()).storeSetup, undefined);
+    const results = await Promise.allSettled([
+      saveStoreSetup({ currentStep: 'catalogo', revision: 1 }),
+      saveStoreSetup({ currentStep: 'correo', revision: 1 }),
+    ]);
+    assert.equal(results.filter(item => item.status === 'fulfilled').length, 1);
+    assert.equal(results.find(item => item.status === 'rejected').reason.status, 409);
+    const progress = await getStoreSetup();
+    assert.equal(progress.revision, 2);
+    assert.equal(progress.completed, 0);
+    const latest = await get('SiteSettings').findOne().lean();
+    assert.deepEqual(latest, original);
+    const afterProgress = await snapshot();
+    assert.equal((await installStore({ ...options, environment: {} })).ready, true);
+    assert.equal(await snapshot(), afterProgress);
+    const category = new mongoose.Types.ObjectId();
+    await get('ProductTaxonomy').collection.insertOne({ _id: category, kind: 'category', name: 'Prueba', slug: 'prueba', active: true, archivedAt: null });
+    await get('Product').collection.insertOne({ title: 'Producto de prueba', active: true, visible: false, archivedAt: null, categoryRefs: [category] });
+    assert.equal((await getStoreSetup()).steps.find(item => item.id === 'catalogo').status, 'pending');
+    await get('Product').collection.updateOne({}, { $set: { visible: true } });
+    assert.equal((await getStoreSetup()).steps.find(item => item.id === 'catalogo').status, 'complete');
+    await get('ProductTaxonomy').collection.updateOne({}, { $set: { active: false } });
+    assert.equal((await getStoreSetup()).steps.find(item => item.id === 'catalogo').status, 'pending');
   }));
 
   await t.test('otra tienda o una base distinta no pueden reutilizar la instalación', () => inDatabase('identity', async options => {

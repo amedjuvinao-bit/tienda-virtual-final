@@ -21,6 +21,7 @@ import { rememberStorefrontLoadingAppearance } from './theme/storefrontLoadingAp
 import RouteLoaderEffect from './components/RouteLoaderEffect';
 import AppToastContainer from './components/AppToastContainer';
 import BackupMaintenanceNotice from './components/BackupMaintenanceNotice';
+import StorePreparationBoundary from './components/StorePreparationBoundary';
 import { AppConfirmProvider } from './components/AppConfirmProvider';
 import AdminPermissionRoute from './admin/security/AdminPermissionRoute';
 import { AuthProvider } from './context/AuthContext';
@@ -90,6 +91,7 @@ const ThanksPageEditor = lazy(() => import('./admin/pages/ThanksPageEditor'));
 const FavoritesPageEditor = lazy(() => import('./admin/pages/FavoritesPageEditor'));
 const NotFoundPageEditor = lazy(() => import('./admin/pages/NotFoundPageEditor'));
 const ConfiguracionPage = lazy(() => import('./admin/ConfiguracionPage'));
+const StoreSetupPage = lazy(() => import('./admin/setup/StoreSetupPage'));
 const CarritosAdmin = lazy(() => import('./admin/CarritosAdmin'));
 const FavoritosAdmin = lazy(() => import('./admin/FavoritosAdmin'));
 const OrdersAdmin = lazy(loadOrdersAdmin);
@@ -298,6 +300,7 @@ export default function App() {
               <StorefrontLoadingBoundary config={themeFromServer?.global?.loader} loading={!themeReady || loadingPage}>
               <Suspense fallback={window.location.pathname.startsWith('/admin') ? <AdminLoadingScreen context={window.location.pathname.startsWith('/admin/login') ? 'login' : 'admin'} model={adminLoader} /> : <StorefrontLoadingScreen />}>
                 <RouteLoaderEffect setLoadingPage={setLoadingPage} readyForRouteLoader={themeReady} />
+                <StorePreparationBoundary settings={siteSettingsFromServer}>
                 {themeReady && <GlobalFloatingButtons theme={themeFromServer} />}
 
                 <AdminLogoutGate>
@@ -355,6 +358,7 @@ export default function App() {
                     <Route path="apariencia" element={protectAdminContent(<AppearancePage />)} />
                     <Route path="configuracion" element={<Navigate to="/admin/configuracion/empresa" replace />} />
                     <Route path="configuracion/empresa" element={protectAdminContent(<ConfiguracionPage />)} />
+                    <Route path="configuracion/inicio" element={protectAdminContent(<StoreSetupPage />)} />
                     <Route path="configuracion/sedes" element={protectAdminContent(<ConfiguracionPage />)} />
                     <Route path="configuracion/facturacion" element={<Navigate to="/admin/facturacion/configuracion" replace />} />
                     <Route path="configuracion/pagos" element={protectAdminContent(<ConfiguracionPage />)} />
@@ -390,6 +394,7 @@ export default function App() {
 
                 {themeReady && <ConsumerLinks />}
                 {themeReady && <PrivacyPreferences />}
+                </StorePreparationBoundary>
                 <AppToastContainer />
               </Suspense>
               </StorefrontLoadingBoundary>

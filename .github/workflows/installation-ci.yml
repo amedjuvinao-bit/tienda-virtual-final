@@ -2,7 +2,7 @@ name: Instalacion independiente CI
 
 on:
   push:
-    branches: [main, 'feature/instalacion-*']
+    branches: [main, 'feature/instalacion-*', 'feature/asistente-*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -34,6 +34,7 @@ jobs:
       - name: Comprobar argumentos, valores iniciales y Blueprint por tienda
         run: |
           npm --prefix backend run test:store-installation
+          npm --prefix backend run test:store-setup
           node --test deploy/create-store-blueprint.test.mjs
       - name: Iniciar MongoDB desechable con transacciones
         run: |
@@ -55,9 +56,15 @@ jobs:
       - name: Verificar interfaz y páginas heredadas
         run: |
           npm --prefix frontend run test:store-installation
+          npm --prefix frontend run test:store-setup
           node backend/scripts/testComplementsCatalogContract.js
           node backend/scripts/testInformationPagesContract.js
           node backend/scripts/testServicePagesContract.js
+      - name: Revisar asistente en escritorio, tableta y móvil
+        working-directory: frontend
+        run: |
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run test:e2e:store-setup
       - name: Detener base desechable
         if: always()
         run: docker rm --force installation-mongo || true

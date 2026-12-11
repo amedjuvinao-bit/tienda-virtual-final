@@ -93,6 +93,7 @@ if (shippingWebhookRoutes) {
   );
 }
 app.use(express.json());
+app.use(requireCritical('./middleware/storePreparationGate'));
 
 const globalLimiter = rateLimit({
   windowMs: env.globalRateLimit.windowMs,
@@ -235,6 +236,7 @@ if (adminLoginSettingsRoutes) {
 }
 if (adminAuditLogsRoutes) app.use('/api/admin/audit-logs', adminAuditLogsRoutes);
 if (adminStoreSettingsRoutes) app.use('/api/admin/store-settings', adminStoreSettingsRoutes);
+app.use('/api/admin/store-setup', requireCritical('./routes/adminStoreSetup'));
 app.use('/api/admin/backup-preferences', adminBackupPreferencesRoutes);
 if (adminPaymentSettingsRoutes) {
   app.use('/api/admin/payment-settings', adminPaymentSettingsRoutes);
