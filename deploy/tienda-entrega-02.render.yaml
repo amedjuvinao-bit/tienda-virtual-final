@@ -1,5 +1,5 @@
 # Segunda instalación independiente; el nombre comercial se define desde el panel.
-# Candidata: revisar origen real y coste del plan antes de aplicar.
+# Candidata: origen asignado por el plan de Render; revisar coste antes de aplicar.
 # Candidate configuration. Review Render's charges before creating services.
 # Do not narrow rootDir: both applications import the repository's shared/.
 services:
@@ -122,10 +122,10 @@ services:
       # Keep proxy rules before the SPA fallback; do not turn them into redirects.
       - type: rewrite
         source: /api/*
-        destination: https://tienda-entrega-02-api.onrender.com/api/*
+        destination: https://tienda-entrega-02-api-b2pf.onrender.com/api/*
       - type: rewrite
         source: /uploads/*
-        destination: https://tienda-entrega-02-api.onrender.com/uploads/*
+        destination: https://tienda-entrega-02-api-b2pf.onrender.com/uploads/*
       - type: redirect
         source: /legal/privacidad.html
         destination: /privacidad
