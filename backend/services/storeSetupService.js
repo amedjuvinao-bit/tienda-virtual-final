@@ -9,6 +9,7 @@ const { validateStoreSettings, StoreSettingsError } = require('./storeSettingsSe
 const { buildPaymentSettingsResponse } = require('./paymentSettingsService');
 const { buildShippingRatesResponse } = require('./shippingRatesService');
 const { buildReadiness: mailReadiness } = require('./mailSettingsService');
+const { storefrontStatus } = require('../lib/storePublication');
 
 const STEPS = Object.freeze(['empresa', 'apariencia', 'catalogo', 'pagos', 'envios', 'correo']);
 
@@ -64,7 +65,7 @@ function buildSetupResponse(settings, mail, catalog = {}) {
   const completed = steps.filter(item => item.status === 'complete').length;
   const savedStep = settings.storeSetup?.currentStep;
   return {
-    ok: true, enabled: true, storefrontStatus: 'preparing',
+    ok: true, enabled: true, storefrontStatus: storefrontStatus(settings),
     currentStep: STEPS.includes(savedStep) ? savedStep : steps.find(item => item.status !== 'complete')?.id || STEPS[0],
     revision: settings.storeSetup?.revision || 0,
     completed, total: STEPS.length, configurationComplete: completed === STEPS.length,
@@ -72,14 +73,15 @@ function buildSetupResponse(settings, mail, catalog = {}) {
   };
 }
 
-async function getStoreSetup({ Settings = SiteSettings, Mail = MailSettings, Products = Product, Taxonomy = ProductTaxonomy } = {}) {
-  const settings = await Settings.findOne().select('store theme appearanceRevision shippingRatesRevision +storeSetup').lean();
+function inSession(query, session) { return session ? query.session(session) : query; }
+
+async function getStoreSetup({ Settings = SiteSettings, Mail = MailSettings, Products = Product, Taxonomy = ProductTaxonomy, session } = {}) {
+  const settings = await inSession(Settings.findOne().select('store theme appearanceRevision shippingRatesRevision +storeSetup'), session).lean();
   if (settings?.theme?.contentProfile !== 'clean') return { ok: true, enabled: false };
-  const [mail, categories] = await Promise.all([
-    Mail.findOne({ key: 'main' }).select('+lastTestFingerprint').lean(),
-    Taxonomy.find({ kind: 'category', active: true, archivedAt: null }).select('_id').lean(),
-  ]);
-  const products = categories.length ? await Products.countDocuments(buildPublicProductFilter({ categoryRefs: { $in: categories.map(item => item._id) } })) : 0;
+  // Operations within the opening transaction share a session and run sequentially.
+  const mail = await inSession(Mail.findOne({ key: 'main' }).select('+lastTestFingerprint'), session).lean();
+  const categories = await inSession(Taxonomy.find({ kind: 'category', active: true, archivedAt: null }).select('_id'), session).lean();
+  const products = categories.length ? await inSession(Products.countDocuments(buildPublicProductFilter({ categoryRefs: { $in: categories.map(item => item._id) } })), session) : 0;
   return buildSetupResponse(settings, mail, { products, categories: categories.length });
 }
 
@@ -104,4 +106,28 @@ async function saveStoreSetup(input, { Settings = SiteSettings } = {}) {
   return { ok: true, currentStep: result.storeSetup.currentStep, revision: result.storeSetup.revision };
 }
 
-module.exports = { STEPS, StoreSetupError, buildSetupResponse, getStoreSetup, saveStoreSetup, validateProgress };
+async function openStore(input, { Settings = SiteSettings, actor, ...dependencies } = {}) {
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+      Object.keys(input).some(key => !['confirmOpen', 'revision'].includes(key)) || input.confirmOpen !== true ||
+      !Number.isSafeInteger(input.revision) || input.revision < 0 || !actor) {
+    throw new StoreSetupError('Confirma la revisión de tu tienda antes de abrirla.');
+  }
+  return Settings.db.transaction(async session => {
+    const state = await getStoreSetup({ Settings, ...dependencies, session });
+    if (!state.enabled) throw new StoreSetupError('Esta tienda conserva su configuración habitual.', 409);
+    if (state.revision !== input.revision) throw new StoreSetupError('La configuración cambió. Actualiza el avance antes de abrir la tienda.', 409);
+    if (state.storefrontStatus === 'open') return state;
+    if (!state.configurationComplete) throw new StoreSetupError('Completa los seis pasos y revisa los pagos en producción antes de abrir la tienda.', 422);
+    const revisionFilter = input.revision === 0
+      ? { $or: [{ 'storeSetup.revision': 0 }, { 'storeSetup.revision': { $exists: false } }] }
+      : { 'storeSetup.revision': input.revision };
+    const result = await Settings.findOneAndUpdate({ 'theme.contentProfile': 'clean', ...revisionFilter }, {
+      $set: { 'storeSetup.publicationStatus': 'open', 'storeSetup.openedAt': new Date(), 'storeSetup.openedBy': String(actor).slice(0, 120) },
+      $inc: { 'storeSetup.revision': 1 },
+    }, { session, new: true, runValidators: true, timestamps: false }).select('+storeSetup').lean();
+    if (!result) throw new StoreSetupError('La configuración cambió. Actualiza el avance antes de abrir la tienda.', 409);
+    return { ...state, storefrontStatus: 'open', revision: result.storeSetup.revision };
+  }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+}
+
+module.exports = { STEPS, StoreSetupError, buildSetupResponse, getStoreSetup, saveStoreSetup, validateProgress, openStore };

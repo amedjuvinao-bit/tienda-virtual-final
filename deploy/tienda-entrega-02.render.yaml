@@ -1,0 +1,143 @@
+# Segunda instalación independiente; el nombre comercial se define desde el panel.
+# Candidata: origen asignado por el plan de Render; revisar coste antes de aplicar.
+# Candidate configuration. Review Render's charges before creating services.
+# Do not narrow rootDir: both applications import the repository's shared/.
+services:
+  - type: web
+    name: tienda-entrega-02-api
+    runtime: docker
+    branch: 'feature/entrega-tienda-independiente'
+    region: virginia
+    plan: 0.5c-512mb
+    numInstances: 1
+    dockerfilePath: ./deploy/backend.Dockerfile
+    dockerContext: .
+    autoDeployTrigger: 'off'
+    healthCheckPath: /healthz
+    disk:
+      name: tienda-entrega-02-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: STORE_INSTANCE_MODE
+        value: 'fresh'
+      - key: STORE_INSTANCE_ID
+        value: 'tienda-entrega-02'
+      - key: STORE_DATABASE_NAME
+        value: 'tienda_entrega_02'
+      - key: ALLOW_LEGACY_ADMIN_AUTH
+        value: 'false'
+      - key: CLOUDINARY_FOLDER
+        value: 'tienda-entrega-02'
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: '10000'
+      - key: BACKUP_DIRECTORY
+        value: /var/data/backups
+      - key: BACKUP_PANEL_SINGLE_INSTANCE
+        # Operational confirmation, managed in Render after checking all writers.
+        # Blueprint syncs must not reset a previously confirmed value.
+        sync: false
+      - key: ADMIN_2FA_REQUIRED_ROLES
+        value: owner,admin
+      - key: SELECTION_RETENTION_ENABLED
+        value: 'true'
+      - key: MONGO_URI
+        sync: false
+      - key: FRONTEND_URL
+        fromService:
+          name: tienda-entrega-02-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: BACKEND_URL
+        fromService:
+          name: tienda-entrega-02-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: ADMIN_COOKIE_SAME_SITE
+        value: 'lax'
+      # Generate independent secrets for this new database. Never copy another store’s secrets.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CART_ACCESS_SECRET
+        generateValue: true
+      - key: ORDER_PAYMENT_ACCESS_SECRET
+        generateValue: true
+      - key: ORDER_RETURN_ACCESS_SECRET
+        generateValue: true
+      - key: BILLING_ENCRYPTION_KEY
+        generateValue: true
+      - key: INTEGRATIONS_ENCRYPTION_KEY
+        generateValue: true
+      - key: MAIL_ENCRYPTION_KEY
+        generateValue: true
+      - key: ADMIN_2FA_ENCRYPTION_KEY
+        generateValue: true
+      - key: INSTAGRAM_ENCRYPTION_KEY
+        generateValue: true
+      - key: CUSTOMER_AUDIT_HASH_SECRET
+        generateValue: true
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: BACKUP_DB_NAME
+        value: 'tienda_entrega_02'
+      - key: BACKUP_ENCRYPTION_KEY
+        sync: false
+      - key: STAGING_MONGODB_URI
+        sync: false
+
+  - type: web
+    name: tienda-entrega-02-web
+    runtime: static
+    branch: 'feature/entrega-tienda-independiente'
+    autoDeployTrigger: 'off'
+    buildCommand: npm --prefix frontend ci && node deploy/build-frontend.mjs
+    staticPublishPath: ./frontend/dist
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: VITE_API_BASE_URL
+        # Browser requests stay first-party, including Safari session cookies.
+        fromService:
+          name: tienda-entrega-02-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /api/*
+        name: Cache-Control
+        value: private, no-store
+    routes:
+      # Upstream exclusivo de esta instalación. Verificar el origen antes de publicar.
+      # Keep proxy rules before the SPA fallback; do not turn them into redirects.
+      - type: rewrite
+        source: /api/*
+        destination: https://tienda-entrega-02-api-b2pf.onrender.com/api/*
+      - type: rewrite
+        source: /uploads/*
+        destination: https://tienda-entrega-02-api-b2pf.onrender.com/uploads/*
+      - type: redirect
+        source: /legal/privacidad.html
+        destination: /privacidad
+      - type: redirect
+        source: /legal/terminos.html
+        destination: /terminos
+      - type: redirect
+        source: /legal
+        destination: /privacidad
+      - type: redirect
+        source: /legal/*
+        destination: /privacidad
+      - type: rewrite
+        source: /*
+        destination: /index.html

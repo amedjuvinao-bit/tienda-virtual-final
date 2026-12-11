@@ -5,12 +5,12 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StoreSetupProvider, StoreSetupNotice, SETUP_PATH } from './StoreSetupContext';
 import StoreSetupPage, { SETUP_STEPS } from './StoreSetupPage';
-import { fetchStoreSetup, saveStoreSetup } from './storeSetupApi';
+import { fetchStoreSetup, saveStoreSetup, openStoreSetup } from './storeSetupApi';
 
-vi.mock('./storeSetupApi', () => ({ fetchStoreSetup: vi.fn(), saveStoreSetup: vi.fn() }));
+vi.mock('./storeSetupApi', () => ({ fetchStoreSetup: vi.fn(), saveStoreSetup: vi.fn(), openStoreSetup: vi.fn() }));
 let state;
 function initial() {
-  return { enabled: true, currentStep: 'empresa', revision: 0, completed: 0, total: 6, configurationComplete: false, steps: SETUP_STEPS.map(item => ({ id: item.id, status: 'pending', checks: [{ label: `Revisar ${item.title}`, ready: false }] })) };
+  return { enabled: true, storefrontStatus: 'preparing', currentStep: 'empresa', revision: 0, completed: 0, total: 6, configurationComplete: false, steps: SETUP_STEPS.map(item => ({ id: item.id, status: 'pending', checks: [{ label: `Revisar ${item.title}`, ready: false }] })) };
 }
 function Editor() {
   const navigate = useNavigate();
@@ -30,6 +30,7 @@ describe('Asistente de preparación de una tienda nueva', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     state = initial();
+    openStoreSetup.mockImplementation(async revision => { state = { ...state, storefrontStatus: 'open', revision: revision + 1 }; return structuredClone(state); });
     fetchStoreSetup.mockImplementation(async () => structuredClone(state));
     saveStoreSetup.mockImplementation(async (currentStep, revision) => {
       if (revision !== state.revision) throw new Error('Conflicto de revisión');
@@ -131,6 +132,39 @@ describe('Asistente de preparación de una tienda nueva', () => {
     renderSetup();
     expect(await screen.findByText('Configuración inicial completa')).toBeInTheDocument();
     expect(screen.getByText(/La tienda continúa en preparación/)).toBeInTheDocument();
+  });
+
+  it('exige confirmación del propietario y conserva la apertura al recargar', async () => {
+    state.configurationComplete = true;
+    state.completed = 6;
+    state.steps.forEach(item => { item.status = 'complete'; });
+    renderSetup();
+    const button = await screen.findByRole('button', { name: 'Abrir mi tienda' });
+    expect(button).toBeDisabled();
+    expect(openStoreSetup).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('checkbox'));
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    expect(openStoreSetup).toHaveBeenCalledWith(0);
+    expect(await screen.findByRole('heading', { name: 'Tu tienda está abierta' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver mi tienda' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar avance' }));
+    expect(await screen.findByRole('heading', { name: 'Tu tienda está abierta' })).toBeInTheDocument();
+  });
+
+  it('un rechazo de apertura mantiene preparación y obliga a volver a revisar', async () => {
+    state.configurationComplete = true;
+    state.completed = 6;
+    openStoreSetup.mockRejectedValueOnce({ response: { data: { message: 'La configuración cambió.' } } });
+    renderSetup();
+    await screen.findByRole('button', { name: 'Abrir mi tienda' });
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir mi tienda' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('La configuración cambió.');
+    expect(screen.getByText('En preparación')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Abrir mi tienda' })).toBeDisabled();
   });
 
   it('no consulta ni muestra el aviso en tiendas existentes o usuarios sin acceso', async () => {

@@ -2,8 +2,8 @@
 
 Este procedimiento prepara una tienda nueva con el mismo código y su propia base
 MongoDB, propietario, servicios, archivos y claves. No migra datos ni cambia una
-tienda existente. El asistente visual de configuración y la apertura comercial
-se trabajan en las etapas posteriores. El recorrido del asistente se documenta en
+tienda existente. El asistente visual permite configurar el negocio y confirmar su apertura
+como propietario. El recorrido y sus comprobaciones se documentan en
 [Configuración inicial](asistente-configuracion-inicial.md).
 
 ## Preparación

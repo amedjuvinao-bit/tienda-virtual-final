@@ -1311,6 +1311,13 @@ const ADMIN_ROUTE_PERMISSION_RULES = [
     audit: true,
   },
   {
+    method: 'POST',
+    path: '/api/admin/store-setup/open',
+    permission: 'settings:store',
+    description: 'Abrir una tienda nueva por confirmación del propietario con configuración comprobada.',
+    audit: true,
+  },
+  {
     method: 'GET',
     path: '/api/admin/store-settings',
     permission: 'settings:store',
