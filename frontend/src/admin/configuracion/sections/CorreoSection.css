@@ -209,3 +209,12 @@
   .mail-panel { padding: 15px; }
   .mail-activation { align-items: stretch; flex-direction: column; }
 }
+
+.mail-google-card { display: flex; gap: 1rem; padding: 1.25rem; border: 1px solid var(--mail-border, #e2e8f0); border-radius: 16px; margin-bottom: 1.25rem; }
+.mail-google-card > svg { flex-shrink: 0; width: 24px; height: 24px; }
+.mail-google-card > div { min-width: 0; overflow-wrap: anywhere; }
+.mail-google-card h3 { margin: 0 0 .5rem; }
+.mail-google-card p { margin: .5rem 0; line-height: 1.6; }
+.mail-google-card__actions { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1rem 0; }
+.mail-google-card__actions .mail-button { white-space: normal; }
+@media (max-width: 560px) { .mail-google-card { padding: 1rem; } .mail-google-card__actions .mail-button { width: 100%; } }

@@ -119,7 +119,7 @@ test('el diagnóstico consulta únicamente recuentos y campos permitidos, sin re
     collection: name => ({
       estimatedDocumentCount: async () => { calls.push('count:' + name); return 3; },
       findOne: async (_filter, { projection }) => {
-        assert(!Object.keys(projection).some(key => /password|email|secret|user/i.test(key)));
+        assert(!Object.keys(projection).some(key => /password|secret|user/i.test(key)));
         return name === 'mailsettings' ? { enabled: true, provider: 'gmail', smtpPort: 465, smtpSecurity: 'ssl', lastTestStatus: 'success',
           smtpUser: 'PRIVATE-ADDRESS', smtpPasswordEncrypted: 'PRIVATE-PASSWORD' } : { strategy: 'free_manual' };
       },

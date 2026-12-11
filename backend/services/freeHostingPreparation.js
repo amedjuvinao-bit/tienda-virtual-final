@@ -5,6 +5,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { gmailConnected } = require('../lib/mail/connectionState');
+const { gmailConfiguration } = require('../lib/mail/gmailConfiguration');
 
 const MAX_BACKUP_AGE_MS = 24 * 60 * 60 * 1000;
 const BLOCKED_SMTP_PORTS = new Set([25, 465, 587]);
@@ -82,7 +84,8 @@ function assessPreparation(inventory, { now = Date.now() } = {}) {
     return record?.fileVerified === true && Number.isFinite(age) && age >= -300000 && age <= MAX_BACKUP_AGE_MS;
   };
   const databaseCopy = latest('database'), mediaCopy = latest('media');
-  const smtpCompatible = inventory.mail.configured && !BLOCKED_SMTP_PORTS.has(Number(inventory.mail.smtpPort));
+  const smtpCompatible = inventory.mail.configured && (inventory.mail.provider === 'gmail_api'
+    ? inventory.mail.gmailConnected === true : !BLOCKED_SMTP_PORTS.has(Number(inventory.mail.smtpPort)));
   const checks = [
     { id: 'database', ready: inventory.database.connected === true, label: 'Base de datos externa accesible sin escrituras' },
     { id: 'uploads', ready: inventory.cloudinaryConfigured === true && inventory.uploads.additional === 0 && inventory.uploads.modified === 0, label: 'Archivos locales reproducibles e imágenes nuevas en Cloudinary' },
@@ -138,6 +141,7 @@ async function auditFreeHosting({ connection, uploadsDirectory, imageDirectory, 
   await db.command({ ping: 1 });
   const mail = await db.collection('mailsettings').findOne({ key: 'main' }, { projection: {
     _id: 0, enabled: 1, provider: 1, smtpPort: 1, smtpSecurity: 1, lastTestStatus: 1,
+    hasGmailConnection: 1, gmailConfigurationHash: 1, gmailEmail: 1, fromEmail: 1,
   } });
   const collections = await db.listCollections({}, { nameOnly: true }).toArray();
   const counts = {};
@@ -151,7 +155,8 @@ async function auditFreeHosting({ connection, uploadsDirectory, imageDirectory, 
     database: { connected: true, counts }, uploads, backups,
     mail: mail ? { configured: true, enabled: mail.enabled === true, provider: mail.provider,
       smtpPort: mail.smtpPort, smtpSecurity: mail.smtpSecurity, lastTestStatus: mail.lastTestStatus,
-      portBlockedOnFree: BLOCKED_SMTP_PORTS.has(Number(mail.smtpPort)) } : { configured: false },
+      gmailConnected: gmailConnected(mail, gmailConfiguration(environment)),
+      portBlockedOnFree: mail.provider !== 'gmail_api' && BLOCKED_SMTP_PORTS.has(Number(mail.smtpPort)) } : { configured: false },
     backupStrategy: preference?.strategy || null,
     cloudinaryConfigured: Boolean(environment.CLOUDINARY_CLOUD_NAME && environment.CLOUDINARY_API_KEY && environment.CLOUDINARY_API_SECRET),
   };

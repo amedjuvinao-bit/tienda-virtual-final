@@ -14,6 +14,8 @@ vi.mock('../../api/adminMailSettingsApi', () => ({
   getAdminMailSettings: vi.fn(),
   sendAdminMailTest: vi.fn(),
   updateAdminMailSettings: vi.fn(),
+  authorizeAdminGmail: vi.fn(),
+  disconnectAdminGmail: vi.fn(),
 }));
 
 function response(overrides = {}) {
@@ -169,4 +171,18 @@ describe('CorreoSection', () => {
     expect((await screen.findAllByText('Prueba recibida en owner@rosa.com.')).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Activar correos' })).toBeEnabled();
   });
+  it('Gmail con Google muestra autorización y omite los campos SMTP', async () => {
+    const data = response({ settings: { provider: 'gmail_api', hasSmtpPassword: false } });
+    data.meta.providers.push({ value: 'gmail_api', label: 'Gmail con Google' });
+    data.meta.gmail = { available: true, connected: true, email: 'ventas@rosa.com' };
+    getAdminMailSettings.mockResolvedValue(data);
+    render(<CorreoSection />);
+    await screen.findByRole('heading', { name: 'Correo de Rosa Boutique' });
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Acceso' }));
+    expect(screen.getByRole('button', { name: 'Volver a conectar Gmail' })).toBeEnabled();
+    expect(screen.getByText('Cuenta conectada:')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Usuario de correo/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Clave de acceso/)).not.toBeInTheDocument();
+  });
+
 });

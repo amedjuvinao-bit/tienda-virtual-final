@@ -6,6 +6,7 @@ const MAIL_SETTINGS_KEY = 'main';
 
 const MAIL_PROVIDERS = [
   'gmail',
+  'gmail_api',
   'outlook',
   'zoho',
   'smtp',
@@ -72,6 +73,16 @@ const MailSettingsSchema = new mongoose.Schema(
       default: 'smtp',
       set: normalizeProvider,
     },
+
+    gmailRefreshTokenEncrypted: { type: String, default: '', select: false },
+    gmailConfigurationHash: { type: String, default: '', select: false },
+    gmailEmail: { type: String, default: '', trim: true, lowercase: true },
+    hasGmailConnection: { type: Boolean, default: false },
+    gmailConnectedAt: { type: Date, default: null },
+    gmailOAuthContextEncrypted: { type: String, default: '', select: false },
+    gmailOAuthStateHash: { type: String, default: '', select: false },
+    gmailOAuthStartHash: { type: String, default: '', select: false },
+    gmailOAuthExpiresAt: { type: Date, default: null, select: false },
 
     fromName: {
       type: String,
@@ -252,6 +263,7 @@ MailSettingsSchema.methods.toSafeObject = function toSafeObject() {
   delete settings.smtpPasswordEncrypted;
   delete settings.passwordUpdatedAt;
   delete settings.lastTestFingerprint;
+  for (const field of ['gmailRefreshTokenEncrypted', 'gmailConfigurationHash', 'gmailOAuthContextEncrypted', 'gmailOAuthStateHash', 'gmailOAuthStartHash', 'gmailOAuthExpiresAt']) delete settings[field];
   delete settings.__v;
 
   return settings;
@@ -260,7 +272,7 @@ MailSettingsSchema.methods.toSafeObject = function toSafeObject() {
 MailSettingsSchema.statics.getSingleton = async function getSingleton() {
   let settings = await this.findOne({ key: MAIL_SETTINGS_KEY }).select(
     '+smtpPasswordEncrypted +passwordUpdatedAt' +
-      ' +lastTestFingerprint'
+      ' +lastTestFingerprint +gmailRefreshTokenEncrypted +gmailConfigurationHash'
   );
 
   if (!settings) {

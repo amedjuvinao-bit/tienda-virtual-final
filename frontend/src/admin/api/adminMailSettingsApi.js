@@ -65,8 +65,20 @@ export async function sendAdminMailTest(payload) {
   }
 }
 
+export async function authorizeAdminGmail(payload) {
+  try { return (await api.post(`${BASE_URL}/gmail/authorize`, payload)).data; }
+  catch (error) { throw normalizeApiError(error, 'No se pudo conectar Gmail.'); }
+}
+
+export async function disconnectAdminGmail(payload) {
+  try { return (await api.post(`${BASE_URL}/gmail/disconnect`, payload)).data; }
+  catch (error) { throw normalizeApiError(error, 'No se pudo desconectar Gmail.'); }
+}
+
 export default {
   getAdminMailSettings,
   updateAdminMailSettings,
   sendAdminMailTest,
+  authorizeAdminGmail,
+  disconnectAdminGmail,
 };

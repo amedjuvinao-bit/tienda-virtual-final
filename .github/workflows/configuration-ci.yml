@@ -63,6 +63,7 @@ jobs:
 
       - name: Validar configuracion de correo y login administrativo
         run: |
+          node --test backend/test/gmailMail.test.js
           npm --prefix backend run test:configuration-level-plus-stage4
           npm --prefix backend run test:configuration-level-plus-stage5
           npm --prefix backend run test:admin-users-stage1
@@ -95,3 +96,30 @@ jobs:
 
       - name: Compilar frontend
         run: npm --prefix frontend run build
+
+  gmail-connection-mongo:
+    name: Conexión Gmail y concurrencia en MongoDB
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          package-manager-cache: false
+      - run: npm --prefix backend ci
+      - run: node --test backend/test/gmailMail.integration.test.js
+        env:
+          GMAIL_TEST_MONGO_URI: mongodb://127.0.0.1:27017/
