@@ -8,7 +8,12 @@ const mongoose = require('mongoose');
 const { installationModels, missingInstallationIndexes } = require('../services/installation/modelRegistry');
 const { installStore } = require('../services/installation/installStore');
 const { assertStoreInstallationReady, INSTALLATION_COLLECTION } = require('../services/installation/startupGuard');
-const { getStoreSetup, saveStoreSetup } = require('../services/storeSetupService');
+const { getStoreSetup, saveStoreSetup, openStore } = require('../services/storeSetupService');
+
+const { configurationFingerprint } = require('../services/mailSettingsService');
+const { buildPublicSiteSettings } = require('../lib/siteSettingsSecurity');
+const { loadSettingsDocument } = require('../services/siteSettingsDocumentService');
+const gate = require('../middleware/storePreparationGate');
 
 const testUri = process.env.STORE_INSTALLATION_TEST_MONGO_URI;
 
@@ -157,6 +162,60 @@ test('instalación independiente sobre MongoDB desechable', { skip: !testUri, ti
     assert.equal((await getStoreSetup()).steps.find(item => item.id === 'catalogo').status, 'complete');
     await get('ProductTaxonomy').collection.updateOne({}, { $set: { active: false } });
     assert.equal((await getStoreSetup()).steps.find(item => item.id === 'catalogo').status, 'pending');
+  }));
+
+  await t.test('apertura del propietario persistida y compra habilitada solo después de confirmar', () => inDatabase('opening', async options => {
+    await installStore(options);
+    const owner = await get('AdminUser').findOne().lean();
+    const input = { confirmOpen: true, revision: 0 };
+    const dependencies = { actor: String(owner._id) };
+    await assert.rejects(openStore(input, dependencies), { status: 422 });
+    assert.equal((await getStoreSetup()).storefrontStatus, 'preparing');
+    await get('SiteSettings').collection.updateOne({}, { $set: {
+      store: { name: 'Tienda nueva', email: 'tienda@example.com', phone: '+573001234567', address: 'Calle 10 # 20-30', city: 'Santa Marta', cityCode: '47001', department: 'Magdalena', departmentCode: '47', country: 'CO', timezone: 'America/Bogota', locale: 'es-CO' },
+      appearanceRevision: 1, shippingRatesRevision: 1,
+      'theme.global.envios': { active: true, mode: 'fixed', fixedPrice: 10000 },
+      'theme.global.payments': { active: true, provider: 'manual', credentials: { manual: { accountHolder: 'Tienda nueva', bankName: 'Banco de prueba', accountNumber: 'PRIVATE-ACCOUNT', paymentInstructions: 'Instrucciones' } } },
+    } });
+    const mail = { key: 'main', enabled: true, fromEmail: 'tienda@example.com', smtpHost: 'smtp.example.com', smtpPort: 465, smtpUser: 'fixture', hasSmtpPassword: true, lastTestStatus: 'success' };
+    mail.lastTestFingerprint = configurationFingerprint(mail);
+    await get('MailSettings').collection.insertOne(mail);
+    const category = new mongoose.Types.ObjectId();
+    await get('ProductTaxonomy').collection.insertOne({ _id: category, kind: 'category', active: true, archivedAt: null });
+    await get('Product').collection.insertOne({ active: true, visible: true, archivedAt: null, categoryRefs: [category] });
+    assert.equal((await getStoreSetup()).configurationComplete, true);
+    const previousMode = process.env.STORE_INSTANCE_MODE;
+    process.env.STORE_INSTANCE_MODE = 'fresh';
+    try {
+      let blocked;
+      await gate({ method: 'POST', path: '/api/orders' }, { set() {}, status(code) { blocked = code; return this; }, json() {} }, () => assert.fail('No confirmado'));
+      assert.equal(blocked, 503);
+      // Both requests read revision zero; transaction retry must reject the loser.
+      const results = await Promise.allSettled([openStore(input, dependencies), openStore(input, dependencies)]);
+      assert.equal(results.filter(item => item.status === 'fulfilled').length, 1);
+      assert.equal(results.find(item => item.status === 'rejected').reason.status, 409);
+      const state = await getStoreSetup();
+      assert.equal(state.storefrontStatus, 'open');
+      assert.equal(state.revision, 1);
+      const stored = await get('SiteSettings').findOne().select('+storeSetup').lean();
+      assert.equal(stored.storeSetup.openedBy, String(owner._id));
+      assert(stored.storeSetup.openedAt instanceof Date);
+      const publicSettings = buildPublicSiteSettings(await loadSettingsDocument());
+      assert.equal(publicSettings.storefrontStatus, 'open');
+      assert.equal(publicSettings.storeSetup, undefined);
+      assert(!JSON.stringify(publicSettings).includes('PRIVATE-ACCOUNT'));
+      assert.equal((await get('SiteSettings').findOne().lean()).storeSetup, undefined);
+      let allowed = false;
+      await gate({ method: 'POST', path: '/api/orders' }, {}, () => { allowed = true; });
+      assert(allowed);
+      await openStore({ confirmOpen: true, revision: 1 }, dependencies);
+      const before = await snapshot();
+      assert.equal((await installStore({ ...options, environment: {} })).ready, true);
+      assert.equal(await snapshot(), before);
+      assert.equal((await getStoreSetup()).storefrontStatus, 'open');
+    } finally {
+      if (previousMode === undefined) delete process.env.STORE_INSTANCE_MODE; else process.env.STORE_INSTANCE_MODE = previousMode;
+    }
   }));
 
   await t.test('otra tienda o una base distinta no pueden reutilizar la instalación', () => inDatabase('identity', async options => {

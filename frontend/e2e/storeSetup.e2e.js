@@ -42,6 +42,13 @@ try {
         if (input.revision !== progress.revision) { status = 409; data = { message: 'El avance cambió en otra sesión.' }; }
         else { progress = { ...progress, currentStep: input.currentStep, revision: progress.revision + 1 }; data = { ok: true, currentStep: progress.currentStep, revision: progress.revision }; }
       } else data = progress;
+    } else if (url.pathname === '/api/admin/store-setup/open') {
+      const input = route.request().postDataJSON();
+      assert.equal(input.confirmOpen, true);
+      assert.equal(input.revision, progress.revision);
+      progress = { ...progress, storefrontStatus: 'open', revision: progress.revision + 1 };
+      settings.storefrontStatus = 'open';
+      data = progress;
     } else if (url.pathname === '/api/admin/store-settings') data = { ok: true, store: settings.store, revision: 0 };
     else if (url.pathname.startsWith('/api/geo/')) data = [];
     else if (url.pathname === '/api/backup-maintenance/status') data = { maintenance: false };
@@ -76,10 +83,27 @@ try {
   await page.goto('http://127.0.0.1:5217/checkout');
   await page.getByRole('heading', { name: 'Estamos preparando nuestra tienda' }).waitFor();
   assert.equal(await page.getByRole('button', { name: /pagar|comprar/i }).count(), 0);
+  progress = { ...progress, completed: 6, configurationComplete: true, steps: progress.steps.map(step => ({ ...step, status: 'complete', checks: step.checks.map(check => ({ ...check, ready: true })) })) };
+  await page.goto('http://127.0.0.1:5217/admin/configuracion/inicio');
+  const openButton = page.getByRole('button', { name: 'Abrir mi tienda' });
+  await openButton.waitFor();
+  assert.equal(await openButton.isDisabled(), true);
+  for (const width of [1440, 1024, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false, `apertura ${width}: desbordamiento horizontal`);
+  }
+  await page.getByRole('checkbox').check();
+  await openButton.click();
+  await page.getByRole('heading', { name: 'Tu tienda está abierta' }).waitFor();
+  await page.reload();
+  await page.getByRole('heading', { name: 'Tu tienda está abierta' }).waitFor();
+  await page.getByRole('link', { name: 'Ver mi tienda' }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Abrir mi tienda' }).count(), 0);
+  await page.screenshot({ path: `${directory}/opened-mobile.png`, fullPage: true });
   assert.equal(errors.length, 0, errors.join('\n'));
   assert(writes.length >= 3);
   assert(writes.every(item => Object.keys(item).every(key => ['currentStep', 'revision'].includes(key))));
-  const result = { results, resumedAfterReload: true, existingCompanyModule: true, preparationAtCheckout: true, browserErrors: errors, consoleErrors, progressWrites: writes.length };
+  const result = { results, resumedAfterReload: true, existingCompanyModule: true, preparationAtCheckout: true, explicitOwnerOpening: true, openingRetainedAfterReload: true, browserErrors: errors, consoleErrors, progressWrites: writes.length };
   await fs.writeFile(`${directory}/result.json`, JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
 } catch (error) {
