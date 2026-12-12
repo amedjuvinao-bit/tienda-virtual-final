@@ -76,7 +76,7 @@ async function getStoreSetup({ Settings = SiteSettings, Mail = MailSettings, Pro
   const settings = await Settings.findOne().select('store theme appearanceRevision shippingRatesRevision +storeSetup').lean();
   if (settings?.theme?.contentProfile !== 'clean') return { ok: true, enabled: false };
   const [mail, categories] = await Promise.all([
-    Mail.findOne({ key: 'main' }).select('+lastTestFingerprint').lean(),
+    Mail.findOne({ key: 'main' }).select('+lastTestFingerprint +gmailConfigurationHash').lean(),
     Taxonomy.find({ kind: 'category', active: true, archivedAt: null }).select('_id').lean(),
   ]);
   const products = categories.length ? await Products.countDocuments(buildPublicProductFilter({ categoryRefs: { $in: categories.map(item => item._id) } })) : 0;

@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 
 const ElectronicInvoice = require('../models/ElectronicInvoice');
 const MailSettings = require('../models/MailSettings');
+const { hasConfiguredMailTransport } = require('../lib/mail/connectionState');
 const { sendMail } = require('../lib/mail/mailer');
 const {
   downloadOfficialInvoiceDocument,
@@ -147,16 +148,11 @@ function buildInvoiceEmailContent(invoice = {}) {
 
 async function assertMailConfigured() {
   const settings = await MailSettings.findOne({ key: 'main' }).select(
-    '+smtpPasswordEncrypted'
+    '+smtpPasswordEncrypted +gmailRefreshTokenEncrypted +gmailConfigurationHash'
   );
 
   const configured = Boolean(
-    settings?.enabled &&
-      settings?.fromEmail &&
-      settings?.smtpHost &&
-      settings?.smtpPort &&
-      settings?.smtpUser &&
-      settings?.smtpPasswordEncrypted
+    settings?.enabled && hasConfiguredMailTransport(settings)
   );
 
   if (!configured) {

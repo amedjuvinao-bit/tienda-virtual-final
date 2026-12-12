@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const Cart = require('../models/Cart');
 const MailSettings = require('../models/MailSettings');
+const { hasConfiguredMailTransport } = require('../lib/mail/connectionState');
 const { sendMail } = require('../lib/mail/mailer');
 const {
   getCartAccessSecret,
@@ -75,15 +76,10 @@ function escapeHtml(value) {
 
 async function getMailAvailability({ MailSettingsModel = MailSettings } = {}) {
   const settings = await MailSettingsModel.findOne({ key: 'main' })
-    .select('enabled fromEmail smtpHost smtpPort smtpUser hasSmtpPassword')
+    .select('enabled provider fromEmail smtpHost smtpPort smtpUser hasSmtpPassword hasGmailConnection gmailEmail +gmailConfigurationHash')
     .lean();
   const available = Boolean(
-    settings?.enabled &&
-    settings?.fromEmail &&
-    settings?.smtpHost &&
-    settings?.smtpPort &&
-    settings?.smtpUser &&
-    settings?.hasSmtpPassword
+    settings?.enabled && hasConfiguredMailTransport(settings)
   );
   return {
     available,

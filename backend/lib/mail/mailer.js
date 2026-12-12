@@ -5,6 +5,8 @@ const nodemailer = require('nodemailer');
 const MailSettings = require('../../models/MailSettings');
 const SiteSettings = require('../../models/SiteSettings');
 const { decryptText } = require('./encryption');
+const { createGmailTransport } = require('./gmailApi');
+const { gmailConnected } = require('./connectionState');
 
 const MAIL_SETTINGS_KEY = 'main';
 
@@ -26,7 +28,7 @@ function getRequireTlsValue(security) {
 
 async function getMailSettingsWithSecret() {
   let settings = await MailSettings.findOne({ key: MAIL_SETTINGS_KEY }).select(
-    '+smtpPasswordEncrypted +passwordUpdatedAt'
+    '+smtpPasswordEncrypted +passwordUpdatedAt +gmailRefreshTokenEncrypted +gmailConfigurationHash'
   );
 
   if (!settings) {
@@ -51,6 +53,11 @@ function validateMailSettings(settings, options = {}) {
 
   if (!settings.fromEmail) {
     throw new Error('Falta configurar el correo remitente.');
+  }
+
+  if (settings.provider === 'gmail_api') {
+    if (!gmailConnected(settings)) throw new Error('Conecta el Gmail remitente antes de enviar.');
+    return;
   }
 
   if (!settings.smtpHost) {
@@ -107,8 +114,9 @@ async function createMailTransporter(options = {}) {
 
   validateMailSettings(settings, options);
 
-  const transportOptions = buildTransportOptions(settings);
-  const transporter = nodemailer.createTransport(transportOptions);
+  const transporter = settings.provider === 'gmail_api'
+    ? createGmailTransport(settings)
+    : nodemailer.createTransport(buildTransportOptions(settings));
 
   return {
     settings,

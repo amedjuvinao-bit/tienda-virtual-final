@@ -1480,6 +1480,9 @@ const ADMIN_ROUTE_PERMISSION_RULES = [
     audit: true,
   },
 
+  { method: 'POST', path: '/api/admin/mail-settings/gmail/authorize', permission: 'settings:mail', description: 'Autorizar conexión de Gmail.', audit: true, danger: true },
+  { method: 'POST', path: '/api/admin/mail-settings/gmail/disconnect', permission: 'settings:mail', description: 'Desconectar Gmail de esta tienda.', audit: true, danger: true },
+
   /* =========================================================
    * TRANSPORTADORAS
    * ======================================================= */
