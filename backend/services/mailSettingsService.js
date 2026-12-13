@@ -6,8 +6,11 @@ const MailSettings = require('../models/MailSettings');
 const SiteSettings = require('../models/SiteSettings');
 const { encryptText } = require('../lib/mail/encryption');
 const { sendTestMail } = require('../lib/mail/mailer');
+const { gmailConnected } = require('../lib/mail/connectionState');
+const { gmailConfiguration } = require('../lib/mail/gmailConfiguration');
 
 const PROVIDERS = Object.freeze({
+  gmail_api: { label: 'Gmail con Google', description: 'Conecta tu cuenta con Google. Compatible con alojamiento gratuito.', smtpHost: '', smtpPort: 465, smtpSecurity: 'ssl' },
   gmail: {
     label: 'Gmail',
     description: 'Cuenta de Google con contraseña de aplicación.',
@@ -157,6 +160,11 @@ function configurationFingerprint(settings) {
     smtpUser: normalized.smtpUser,
     hasPassword: hasStoredPassword(settings),
   };
+  if (normalized.provider === 'gmail_api') {
+    payload.gmailEmail = getStoredValue(settings, 'gmailEmail');
+    payload.gmailConfigurationHash = getStoredValue(settings, 'gmailConfigurationHash');
+    payload.gmailConnectedAt = getStoredValue(settings, 'gmailConnectedAt');
+  }
   return crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
 
@@ -182,6 +190,10 @@ function validateConnection(settings) {
   }
   if (normalized.replyToEmail && !isValidEmail(normalized.replyToEmail)) {
     details.push({ field: 'replyToEmail', message: 'Escribe un correo de respuesta válido.' });
+  }
+  if (normalized.provider === 'gmail_api') {
+    if (!gmailConnected(settings)) details.push({ field: 'gmailConnection', message: 'Conecta el Gmail que figura como remitente.' });
+    return details;
   }
   if (!normalized.smtpHost) {
     details.push({ field: 'smtpHost', message: 'Escribe el servidor indicado por tu proveedor.' });
@@ -211,7 +223,7 @@ function buildReadiness(settings, store = {}) {
     { key: 'identity', label: 'Nombre de la tienda', ready: Boolean(cleanText(store.name)) },
     { key: 'sender', label: 'Correo remitente', ready: !details.some((item) => item.field === 'fromEmail') },
     { key: 'server', label: 'Servidor de correo', ready: !details.some((item) => ['smtpHost', 'smtpPort'].includes(item.field)) },
-    { key: 'credentials', label: 'Acceso protegido', ready: !details.some((item) => ['smtpUser', 'smtpPassword'].includes(item.field)) },
+    { key: 'credentials', label: 'Acceso protegido', ready: !details.some((item) => ['smtpUser', 'smtpPassword', 'gmailConnection'].includes(item.field)) },
     { key: 'test', label: 'Prueba recibida', ready: tested },
   ];
   const completed = checks.filter((check) => check.ready).length;
@@ -220,7 +232,8 @@ function buildReadiness(settings, store = {}) {
     ready: checks.every((check) => check.ready),
     canTest: details.length === 0,
     tested,
-    active: Boolean(getStoredValue(settings, 'enabled') && tested),
+    active: Boolean(getStoredValue(settings, 'enabled') && tested &&
+      (getStoredValue(settings, 'provider') !== 'gmail_api' || details.length === 0)),
     completed,
     required: checks.length,
     checks,
@@ -235,6 +248,7 @@ function safeSettings(settings) {
   delete clone.smtpPasswordEncrypted;
   delete clone.passwordUpdatedAt;
   delete clone.lastTestFingerprint;
+  for (const field of ['gmailRefreshTokenEncrypted', 'gmailConfigurationHash', 'gmailOAuthContextEncrypted', 'gmailOAuthStateHash', 'gmailOAuthStartHash', 'gmailOAuthExpiresAt']) delete clone[field];
   delete clone.__v;
   clone.hasSmtpPassword = hasStoredPassword(settings);
   return clone;
@@ -251,7 +265,8 @@ function buildMailSettingsResponse(settings, store) {
     revision: revisionNumber(getStoredValue(settings, 'revision')),
     updatedAt: getStoredValue(settings, 'updatedAt') || null,
     updatedBy: getStoredValue(settings, 'updatedBy') || null,
-    meta: buildMeta(),
+    meta: { ...buildMeta(), gmail: { available: gmailConfiguration().available, connected: gmailConnected(settings),
+      email: getStoredValue(settings, 'gmailEmail') || '', redirectUri: gmailConfiguration().redirectUri } },
   };
 }
 
@@ -346,7 +361,7 @@ async function updateMailSettings(input = {}, options = {}) {
       settings.lastTestFingerprint = nextFingerprint;
     }
     const readiness = buildReadiness(settings, store);
-    if (!readiness.tested) {
+    if (!readiness.tested || (settings.provider === 'gmail_api' && !readiness.ready)) {
       throw new MailSettingsError(
         'Envía y recibe una prueba antes de activar los correos automáticos.',
         'MAIL_TEST_REQUIRED',

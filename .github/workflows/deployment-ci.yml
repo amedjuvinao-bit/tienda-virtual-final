@@ -30,7 +30,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Validar estado, cierre y configuración del frontend
-        run: node --test backend/test/deploymentRuntime.test.js deploy/build-frontend.test.mjs
+        run: node --test backend/test/deploymentRuntime.test.js backend/test/freeHostingPreparation.test.js deploy/build-frontend.test.mjs
       - name: Validar Blueprint con el esquema oficial de Render
         run: |
           python -m pip install --disable-pip-version-check 'PyYAML==6.0.3' 'jsonschema==4.26.0'

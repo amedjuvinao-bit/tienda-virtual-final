@@ -5,6 +5,8 @@ import {
   getAdminMailSettings,
   sendAdminMailTest,
   updateAdminMailSettings,
+  authorizeAdminGmail,
+  disconnectAdminGmail,
 } from './adminMailSettingsApi';
 
 vi.mock('../../lib/api', () => ({
@@ -28,5 +30,12 @@ describe('adminMailSettingsApi', () => {
     expect(api.get).toHaveBeenCalledWith('/api/admin/mail-settings');
     expect(api.put).toHaveBeenCalledWith('/api/admin/mail-settings', savePayload);
     expect(api.post).toHaveBeenCalledWith('/api/admin/mail-settings/test', testPayload);
+  });
+  it('conecta y desconecta Gmail mediante rutas protegidas con la revisión guardada', async () => {
+    api.post.mockResolvedValue({ data: { ok: true } });
+    await authorizeAdminGmail({ revision: 3 });
+    await disconnectAdminGmail({ revision: 4 });
+    expect(api.post).toHaveBeenCalledWith('/api/admin/mail-settings/gmail/authorize', { revision: 3 });
+    expect(api.post).toHaveBeenCalledWith('/api/admin/mail-settings/gmail/disconnect', { revision: 4 });
   });
 });

@@ -1,23 +1,24 @@
 # Segunda instalación independiente; el nombre comercial se define desde el panel.
-# Candidata: origen asignado por el plan de Render; revisar coste antes de aplicar.
+# Instalación gratuita: confirmar el origen asignado antes de aplicar el plan.
 # Candidate configuration. Review Render's charges before creating services.
 # Do not narrow rootDir: both applications import the repository's shared/.
 services:
   - type: web
     name: tienda-entrega-02-api
     runtime: docker
-    branch: 'feature/entrega-tienda-independiente'
+    branch: 'feature/entrega-tienda-gratis'
     region: virginia
-    plan: 0.5c-512mb
+    plan: free
     numInstances: 1
     dockerfilePath: ./deploy/backend.Dockerfile
     dockerContext: .
+    # Free has no shell. Install only this empty database before starting HTTP;
+    # subsequent starts verify the existing installation without reseeding it.
+    dockerCommand: >-
+      sh -c 'node scripts/installStore.js --store=tienda-entrega-02 --database=tienda_entrega_02 --apply &&
+      unset ADMIN_OWNER_USERNAME ADMIN_OWNER_EMAIL ADMIN_OWNER_PASSWORD && exec node index.js'
     autoDeployTrigger: 'off'
     healthCheckPath: /healthz
-    disk:
-      name: tienda-entrega-02-data
-      mountPath: /var/data
-      sizeGB: 5
     envVars:
       - key: STORE_INSTANCE_MODE
         value: 'fresh'
@@ -44,6 +45,12 @@ services:
       - key: SELECTION_RETENTION_ENABLED
         value: 'true'
       - key: MONGO_URI
+        sync: false
+      - key: ADMIN_OWNER_USERNAME
+        sync: false
+      - key: ADMIN_OWNER_EMAIL
+        sync: false
+      - key: ADMIN_OWNER_PASSWORD
         sync: false
       - key: FRONTEND_URL
         fromService:
@@ -87,14 +94,12 @@ services:
       - key: BACKUP_DB_NAME
         value: 'tienda_entrega_02'
       - key: BACKUP_ENCRYPTION_KEY
-        sync: false
-      - key: STAGING_MONGODB_URI
-        sync: false
+        generateValue: true
 
   - type: web
     name: tienda-entrega-02-web
     runtime: static
-    branch: 'feature/entrega-tienda-independiente'
+    branch: 'feature/entrega-tienda-gratis'
     autoDeployTrigger: 'off'
     buildCommand: npm --prefix frontend ci && node deploy/build-frontend.mjs
     staticPublishPath: ./frontend/dist

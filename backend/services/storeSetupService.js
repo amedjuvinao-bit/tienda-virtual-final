@@ -79,7 +79,7 @@ async function getStoreSetup({ Settings = SiteSettings, Mail = MailSettings, Pro
   const settings = await inSession(Settings.findOne().select('store theme appearanceRevision shippingRatesRevision +storeSetup'), session).lean();
   if (settings?.theme?.contentProfile !== 'clean') return { ok: true, enabled: false };
   // Operations within the opening transaction share a session and run sequentially.
-  const mail = await inSession(Mail.findOne({ key: 'main' }).select('+lastTestFingerprint'), session).lean();
+  const mail = await inSession(Mail.findOne({ key: 'main' }).select('+lastTestFingerprint +gmailConfigurationHash'), session).lean();
   const categories = await inSession(Taxonomy.find({ kind: 'category', active: true, archivedAt: null }).select('_id'), session).lean();
   const products = categories.length ? await inSession(Products.countDocuments(buildPublicProductFilter({ categoryRefs: { $in: categories.map(item => item._id) } })), session) : 0;
   return buildSetupResponse(settings, mail, { products, categories: categories.length });

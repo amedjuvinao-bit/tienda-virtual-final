@@ -22,6 +22,7 @@ import {
   updateAdminMailSettings,
 } from '../../api/adminMailSettingsApi';
 import './CorreoSection.css';
+import GmailConnectionCard from './GmailConnectionCard';
 
 const DEFAULT_FORM = {
   provider: 'gmail',
@@ -206,8 +207,8 @@ export default function CorreoSection() {
     if (form.replyToEmail && !emailPattern.test(form.replyToEmail)) {
       errors.replyToEmail = 'Escribe un correo válido.';
     }
-    if (!form.smtpUser.trim()) errors.smtpUser = 'Escribe el usuario de la cuenta.';
-    if (!hasPassword && !form.smtpPassword.trim() && !form.clearSmtpPassword) {
+    if (form.provider !== 'gmail_api' && !form.smtpUser.trim()) errors.smtpUser = 'Escribe el usuario de la cuenta.';
+    if (form.provider !== 'gmail_api' && !hasPassword && !form.smtpPassword.trim() && !form.clearSmtpPassword) {
       errors.smtpPassword = 'Escribe la clave de la cuenta.';
     }
     if (form.provider === 'smtp' && !form.smtpHost.trim()) errors.smtpHost = 'Escribe el servidor.';
@@ -390,9 +391,13 @@ export default function CorreoSection() {
             <div className="mail-section">
               <div className="mail-section__title">
                 <div><span className="mail-step">02</span><h2>Acceso a la cuenta</h2></div>
-                <p>La clave se guarda protegida y nunca vuelve a mostrarse.</p>
+                <p>{form.provider === 'gmail_api' ? 'Conecta el Gmail remitente y comprueba el envío antes de activarlo.' : 'La clave se guarda protegida y nunca vuelve a mostrarse.'}</p>
               </div>
 
+              {['gmail', 'gmail_api'].includes(form.provider) ? (
+                <GmailConnectionCard connection={meta.gmail} revision={revision} dirty={dirty} onReload={load} onFeedback={setFeedback} />
+              ) : null}
+              {form.provider !== 'gmail_api' ? <>
               <div className="mail-grid">
                 <Field label="Usuario de correo" required error={fieldErrors.smtpUser} hint="Generalmente es la dirección completa.">
                   <input
@@ -454,6 +459,7 @@ export default function CorreoSection() {
                   <Server /><span><b>Servidor configurado automáticamente</b>{form.smtpHost} · puerto {form.smtpPort}</span>
                 </div>
               )}
+              </> : null}
             </div>
           ) : null}
 
