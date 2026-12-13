@@ -36,10 +36,6 @@ services:
         value: '10000'
       - key: BACKUP_DIRECTORY
         value: /var/data/backups
-      - key: BACKUP_PANEL_SINGLE_INSTANCE
-        # Operational confirmation, managed in Render after checking all writers.
-        # Blueprint syncs must not reset a previously confirmed value.
-        sync: false
       - key: ADMIN_2FA_REQUIRED_ROLES
         value: owner,admin
       - key: SELECTION_RETENTION_ENABLED
@@ -127,10 +123,10 @@ services:
       # Keep proxy rules before the SPA fallback; do not turn them into redirects.
       - type: rewrite
         source: /api/*
-        destination: https://tienda-entrega-02-api-b2pf.onrender.com/api/*
+        destination: https://tienda-entrega-02-api-nssh.onrender.com/api/*
       - type: rewrite
         source: /uploads/*
-        destination: https://tienda-entrega-02-api-b2pf.onrender.com/uploads/*
+        destination: https://tienda-entrega-02-api-nssh.onrender.com/uploads/*
       - type: redirect
         source: /legal/privacidad.html
         destination: /privacidad
