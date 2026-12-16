@@ -6,6 +6,7 @@
   },
   "main": "index.js",
   "scripts": {
+    "test:saas": "node --test test/saasGateway.test.js",
     "test:social-media-delivery": "node --test test/socialMediaRelay.test.js",
     "test:newsletter-consent": "node scripts/testNewsletterConsent.js",
     "test:newsletter-admin": "node --test scripts/testAdminNewsletterSubscribers.cjs",

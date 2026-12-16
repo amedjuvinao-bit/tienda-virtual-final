@@ -19,6 +19,8 @@ backend/*
 !backend/routes/**
 !backend/security/
 !backend/security/**
+!backend/saas/
+!backend/saas/**
 !backend/services/
 !backend/services/**
 !backend/utils/
@@ -50,9 +52,20 @@ backend/scripts/data/*
 !backend/scripts/data/factusMunicipalities.json
 !shared/
 !shared/**
+!services/
+services/*
+!services/saas/
+services/saas/*
+!services/saas/package.json
+!services/saas/package-lock.json
+!services/saas/src/
+!services/saas/src/**
+!services/saas/scripts/
+!services/saas/scripts/**
 !deploy/
 deploy/*
 !deploy/backend.Dockerfile
+!deploy/saas.Dockerfile
 !deploy/backend-entrypoint.sh
 # These exclusions also apply to otherwise allowed source directories.
 **/.env

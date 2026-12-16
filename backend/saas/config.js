@@ -1,0 +1,23 @@
+'use strict';
+
+const { validateServiceSecret } = require('../../shared/saas/serviceRequest.cjs');
+
+function readSaasGatewayConfig(environment = process.env) {
+  const flag = String(environment.SAAS_ENABLED || 'false').trim();
+  if (!['true', 'false'].includes(flag)) throw new Error('SAAS_ENABLED debe ser true o false.');
+  if (flag === 'false') return Object.freeze({ enabled: false });
+  let serviceUrl;
+  try { serviceUrl = new URL(environment.SAAS_SERVICE_URL); }
+  catch { throw new Error('SAAS_SERVICE_URL debe ser una URL absoluta.'); }
+  const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(serviceUrl.hostname);
+  const localTest = environment.NODE_ENV !== 'production' && loopback && serviceUrl.protocol === 'http:';
+  if ((serviceUrl.protocol !== 'https:' && !localTest) || serviceUrl.username || serviceUrl.password ||
+      serviceUrl.search || serviceUrl.hash || serviceUrl.pathname !== '/') {
+    throw new Error('SAAS_SERVICE_URL debe usar HTTPS y no incluir credenciales ni una ruta. HTTP solo se permite en desarrollo local.');
+  }
+  validateServiceSecret(environment.SAAS_SERVICE_SECRET);
+  if (environment.SAAS_SERVICE_SECRET === environment.JWT_SECRET) throw new Error('SAAS_SERVICE_SECRET debe ser diferente de JWT_SECRET.');
+  return Object.freeze({ enabled: true, serviceUrl: serviceUrl.origin, secret: environment.SAAS_SERVICE_SECRET });
+}
+
+module.exports = { readSaasGatewayConfig };
