@@ -133,7 +133,7 @@ async function beginIdempotencyRecord({ key, requestHash, session, endpoint = OR
   } catch (error) {
     if (isDuplicateKeyError(error)) {
       throw Object.assign(new Error('IDEMPOTENT_IN_PROGRESS'), {
-        code: 'IDEMPOTENT_IN_PROGRESS',
+        code: 'IDEMPOTENT_IN_PROGRESS', statusCode: 409,
       });
     }
     throw error;

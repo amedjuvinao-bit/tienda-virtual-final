@@ -467,6 +467,10 @@ ElectronicInvoiceSchema.index(
   { name: 'billing_credit_notes_status_type_date' }
 );
 
+const { installOrderScope, finalizeOrderIndexes } = require('../saas/orders/orderScope');
+installOrderScope(ElectronicInvoiceSchema, 'ElectronicInvoice');
+finalizeOrderIndexes(ElectronicInvoiceSchema);
+
 module.exports =
   mongoose.models.ElectronicInvoice ||
   mongoose.model('ElectronicInvoice', ElectronicInvoiceSchema);

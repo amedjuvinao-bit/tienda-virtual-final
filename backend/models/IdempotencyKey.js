@@ -36,6 +36,10 @@ for (const definition of IDEMPOTENCY_KEY_INDEX_DEFINITIONS) {
   );
 }
 
+const { installOrderScope, finalizeOrderIndexes } = require('../saas/orders/orderScope');
+installOrderScope(IdempotencyKeySchema, 'IdempotencyKey');
+finalizeOrderIndexes(IdempotencyKeySchema);
+
 module.exports =
   mongoose.models.IdempotencyKey ||
   mongoose.model('IdempotencyKey', IdempotencyKeySchema, 'idempotency_keys');

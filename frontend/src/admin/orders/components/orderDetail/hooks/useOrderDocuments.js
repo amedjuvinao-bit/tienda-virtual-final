@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import api from '../../../../../lib/api';
+import { useOrdersApi } from '../../../../tenancy/useOrdersApi';
 
 export default function useOrderDocuments({
   order,
@@ -7,6 +7,7 @@ export default function useOrderDocuments({
   canDownloadBilling = false,
   showToast,
 }) {
+  const api = useOrdersApi();
   const normalizedOrderId = String(order?._id || '');
   const orderIdRef = useRef(normalizedOrderId);
   const openRef = useRef(open);

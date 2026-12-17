@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import api from '../../../../../lib/api';
+import { useOrdersApi } from '../../../../tenancy/useOrdersApi';
 
 export default function useOrderRefundActions({
   orderId,
@@ -9,6 +9,7 @@ export default function useOrderRefundActions({
   fetchRefunds,
   showToast,
 }) {
+  const api = useOrdersApi();
   const normalizedOrderId = String(orderId || '');
   const orderIdRef = useRef(normalizedOrderId);
   const [confirmingId, setConfirmingId] = useState('');

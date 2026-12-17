@@ -8,7 +8,7 @@ const { registerOrderIndexes } = require('./order/registerOrderIndexes');
 const OrderSchema = createOrderSchema();
 
 const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
-installTenantScope(OrderSchema, { modelName: 'Order' });
+installTenantScope(OrderSchema, { modelName: 'Order', lookups: require('../saas/orders/orderScope').ordersTenancyEnabled() ? ['electronicinvoices'] : [] });
 
 registerOrderIndexes(OrderSchema);
 registerOrderHooks(OrderSchema);

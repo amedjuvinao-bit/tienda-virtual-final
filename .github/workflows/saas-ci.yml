@@ -38,6 +38,7 @@ jobs:
           npm --prefix backend run test:saas
           npm --prefix backend run test:saas-catalog
           npm --prefix backend run test:saas-customers
+          npm --prefix backend run test:saas-orders
           npm --prefix frontend run test:tenant-catalog
           npm --prefix frontend run build
           npm --prefix backend run test:admin-session-security
@@ -68,6 +69,10 @@ jobs:
         env:
           SAAS_CUSTOMERS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/saas_customers_test_ci?replicaSet=rs0
         run: npm --prefix backend run test:saas-customers-integration
+      - name: Probar Pedidos y Carritos con reservas e idempotencia por negocio
+        env:
+          SAAS_ORDERS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/saas_orders_test_ci?replicaSet=rs0
+        run: npm --prefix backend run test:saas-orders-integration
       - name: Verificar que los dos contenedores incluyen el gateway y el contrato compartido
         run: |
           docker build --file deploy/saas.Dockerfile --tag tienda-saas-ci .
@@ -76,6 +81,7 @@ jobs:
           docker run --rm --entrypoint node tienda-commerce-saas-ci -e "require('./saas/createSaasGateway').createSaasGateway({config:{enabled:false}})"
           docker run --rm --env SAAS_ENABLED=true --env SAAS_CATALOG_ENABLED=true --entrypoint node tienda-commerce-saas-ci -e "require('./saas/catalog/createCatalogRouter').createCatalogRouter(); require('./scripts/manageTenantCatalogIndexes')"
           docker run --rm --env SAAS_ENABLED=true --env SAAS_CATALOG_ENABLED=true --env SAAS_CUSTOMERS_ENABLED=true --entrypoint node tienda-commerce-saas-ci -e "require('./saas/customers/createCustomersRouter').createCustomersRouter({client:{}})"
+          docker run --rm --env SAAS_ENABLED=true --env SAAS_CATALOG_ENABLED=true --env SAAS_CUSTOMERS_ENABLED=true --env SAAS_ORDERS_ENABLED=true --entrypoint node tienda-commerce-saas-ci -e "require('./saas/orders/createOrdersRouter').createOrdersRouter()"
       - name: Detener la base desechable
         if: always()
         run: docker rm --force saas-mongo || true

@@ -8,7 +8,8 @@ function tenantPermissions(context) {
   const customers = require('../customers/customerScope').customersTenancyEnabled();
   if (role === 'member') return ['products:view', 'inventory:view', 'branches:view', ...(customers ? ['customers:view'] : [])];
   return ADMIN_PERMISSION_MODULES.filter(module => ['products', 'inventory', ...(customers ? ['customers'] : [])].includes(module.key))
-    .flatMap(module => module.permissions.map(permission => permission.key)).concat(['branches:view', 'branches:create', 'media:upload']);
+    .flatMap(module => module.permissions.map(permission => permission.key)).concat(['branches:view', 'branches:create', 'media:upload'],
+      require('../orders/orderScope').ordersTenancyEnabled() ? require('../orders/orderScope').ORDER_PERMISSIONS : []);
 }
 
 function applyTenantAdminScope(req) {

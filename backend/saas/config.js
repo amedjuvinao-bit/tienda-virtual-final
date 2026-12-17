@@ -6,6 +6,8 @@ function readSaasGatewayConfig(environment = process.env) {
   const flag = String(environment.SAAS_ENABLED || 'false').trim();
   const catalogFlag = String(environment.SAAS_CATALOG_ENABLED || 'false').trim();
   const customersFlag = String(environment.SAAS_CUSTOMERS_ENABLED || 'false').trim();
+  const ordersFlag = String(environment.SAAS_ORDERS_ENABLED || 'false').trim();
+  if (!['true', 'false'].includes(ordersFlag) || (ordersFlag === 'true' && customersFlag !== 'true')) throw new Error('SAAS_ORDERS_ENABLED requiere SAAS_CUSTOMERS_ENABLED=true.');
   if (!['true', 'false'].includes(customersFlag) || (customersFlag === 'true' && catalogFlag !== 'true')) throw new Error('SAAS_CUSTOMERS_ENABLED requiere SAAS_CATALOG_ENABLED=true.');
   if (!['true', 'false'].includes(catalogFlag) || (catalogFlag === 'true' && flag !== 'true')) throw new Error('SAAS_CATALOG_ENABLED requiere SAAS_ENABLED=true.');
   if (!['true', 'false'].includes(flag)) throw new Error('SAAS_ENABLED debe ser true o false.');
@@ -21,7 +23,7 @@ function readSaasGatewayConfig(environment = process.env) {
   }
   validateServiceSecret(environment.SAAS_SERVICE_SECRET);
   if (environment.SAAS_SERVICE_SECRET === environment.JWT_SECRET) throw new Error('SAAS_SERVICE_SECRET debe ser diferente de JWT_SECRET.');
-  return Object.freeze({ enabled: true, catalogEnabled: catalogFlag === 'true', customersEnabled: customersFlag === 'true', serviceUrl: serviceUrl.origin, secret: environment.SAAS_SERVICE_SECRET });
+  return Object.freeze({ enabled: true, catalogEnabled: catalogFlag === 'true', customersEnabled: customersFlag === 'true', ordersEnabled: ordersFlag === 'true', serviceUrl: serviceUrl.origin, secret: environment.SAAS_SERVICE_SECRET });
 }
 
 module.exports = { readSaasGatewayConfig };

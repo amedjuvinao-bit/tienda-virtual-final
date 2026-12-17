@@ -12,7 +12,7 @@ function versionHeaders(version) {
   return { 'If-Match-Updated-At': String(version || '') };
 }
 
-export const cartAdminApi = {
+export function createCartAdminApi(api) { return {
   list(filters) {
     return api.get('/api/cart/admin', { params: cleanFilters(filters) });
   },
@@ -85,6 +85,7 @@ export const cartAdminApi = {
       { responseType: 'blob' }
     );
   },
-};
+}; }
 
+export const cartAdminApi = createCartAdminApi(api);
 export default cartAdminApi;

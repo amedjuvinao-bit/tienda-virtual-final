@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import api from '../../../lib/api';
+import { useOrdersApi } from '../../tenancy/useOrdersApi';
 import {
   parseDashboardStatusParam,
   parseOrdersSort,
@@ -16,6 +16,7 @@ export default function useOrdersAdminFilters({
   canViewBranches,
   hasSession,
 }) {
+  const api = useOrdersApi();
   const [searchParams] = useSearchParams();
   const initialQuery = String(
     searchParams.get('q') || searchParams.get('orderNumber') || ''

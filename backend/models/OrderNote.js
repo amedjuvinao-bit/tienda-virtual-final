@@ -24,6 +24,10 @@ const OrderNoteSchema = new mongoose.Schema(
   OrderNoteSchema.index(key, options);
 }
 
+const { installOrderScope, finalizeOrderIndexes } = require('../saas/orders/orderScope');
+installOrderScope(OrderNoteSchema, 'OrderNote');
+finalizeOrderIndexes(OrderNoteSchema);
+
 module.exports =
   mongoose.models.OrderNote ||
   mongoose.model('OrderNote', OrderNoteSchema, 'order_notes');
