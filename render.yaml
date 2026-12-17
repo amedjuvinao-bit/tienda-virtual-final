@@ -1,4 +1,5 @@
-# Candidate configuration. Review Render's charges before creating services.
+# Existing Rosa Boutique services on Render Free; no persistent disk.
+# Local uploads and backups are temporary. Keep durable files outside Render.
 # Do not narrow rootDir: both applications import the repository's shared/.
 services:
   - type: web
@@ -6,22 +7,26 @@ services:
     runtime: docker
     branch: main
     region: virginia
-    plan: starter
+    plan: free
     numInstances: 1
     dockerfilePath: ./deploy/backend.Dockerfile
     dockerContext: .
     autoDeployTrigger: checksPass
     healthCheckPath: /healthz
-    disk:
-      name: tienda-data
-      mountPath: /var/data
-      sizeGB: 5
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: '10000'
+      # The commercial SaaS rollout is incomplete. Keep the current shop active.
+      - key: SAAS_ENABLED
+        value: 'false'
+      - key: SAAS_CATALOG_ENABLED
+        value: 'false'
+      - key: SAAS_CUSTOMERS_ENABLED
+        value: 'false'
       - key: BACKUP_DIRECTORY
+        # Temporary working directory, without a persistent disk on Free.
         value: /var/data/backups
       - key: BACKUP_PANEL_SINGLE_INSTANCE
         # Operational confirmation, managed in Render after checking all writers.

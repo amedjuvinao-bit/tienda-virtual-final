@@ -124,6 +124,6 @@ comercial permanece igual.
 
 `saas-ci.yml` incluye pruebas, compilación y carga del adaptador en la imagen
 comercial. Docker se verifica en GitHub; no está instalado en el ejecutor local.
-No se despliegan servicios ni se cambian planes de Render. Antes de publicar
-infraestructura desde `main` sigue pendiente alinear `render.yaml` con el
-alojamiento Free actual.
+La integración no crea servicios ni cambia planes de Render. `render.yaml`
+conserva el alojamiento Free actual, sin disco persistente y con las tres
+variables SaaS desactivadas. La selección de negocio sigue pendiente.

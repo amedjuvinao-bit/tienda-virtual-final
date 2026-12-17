@@ -118,10 +118,10 @@ entorno y se ejecuta `npm --prefix services/saas start`. El gateway requiere
 HTTP en loopback de desarrollo. No se admiten credenciales dentro de la URL.
 
 `deploy/saas.Dockerfile` permite construir el servicio por separado desde la raíz
-del repositorio, como usuario sin privilegios. No se modifica `render.yaml`, no
-se aprovisionan recursos y no se activa ningún plan de pago en esta etapa. El
-desajuste de `render.yaml` respecto al plan Free actual sigue pendiente antes de
-cualquier publicación de infraestructura. Los respaldos de producción deberán
+del repositorio, como usuario sin privilegios. La integración conserva el
+backend existente en Render Free, sin disco persistente ni servicios SaaS
+adicionales. `render.yaml` mantiene explícitamente desactivadas las tres variables
+SaaS hasta completar la adaptación comercial. Los respaldos de producción deberán
 incluir tanto la base de identidad/comercio como la base SaaS.
 
 ## Validación reproducible

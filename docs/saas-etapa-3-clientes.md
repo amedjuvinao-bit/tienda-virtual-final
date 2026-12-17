@@ -88,7 +88,11 @@ a sus pantallas. Omitir `tenantId` conserva la tienda individual.
 MongoDB con transacciones y revisión de datos e índices mediante
 `manageTenantCatalogIndexes.js --plan/--apply/--verify`. El arranque bloquea datos
 sin asignar e índices globales incompatibles. No activar sobre la tienda actual
-pendiente de migración. No se modifican recursos o planes de Render.
+pendiente de migración. La integración conserva los servicios existentes de
+Render Free; `render.yaml` declara ese plan, retira la propuesta de disco y
+mantiene explícitamente desactivadas las tres variables SaaS. No crea recursos
+ni activa el servicio SaaS en producción. CI rechaza volver a proponer un plan
+de pago, un disco o la activación incompleta en este Blueprint.
 
 ## Verificación
 

@@ -45,6 +45,14 @@ jobs:
           for i, service in enumerate(blueprint.get('services', [])):
               if service.get('disk') is not None and 'maxShutdownDelaySeconds' in service:
                   raise ValueError(f'services[{i}]: maxShutdownDelaySeconds no es compatible con disco persistente')
+          # Keep future Blueprint syncs aligned with the existing Free service.
+          api = next(service for service in blueprint['services'] if service['name'] == 'rosa-boutique-api')
+          if api.get('plan') != 'free' or api.get('disk') is not None:
+              raise ValueError('Rosa Boutique debe conservar Render Free sin disco persistente')
+          variables = {entry['key']: entry.get('value') for entry in api['envVars']}
+          for flag in ['SAAS_ENABLED', 'SAAS_CATALOG_ENABLED', 'SAAS_CUSTOMERS_ENABLED']:
+              if variables.get(flag) != 'false':
+                  raise ValueError(f'{flag} debe permanecer desactivado en la tienda actual')
           print('Blueprint válido según el esquema oficial de Render.')
           PY
       - name: Compilar el frontend comercial
