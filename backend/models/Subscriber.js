@@ -74,6 +74,9 @@ SubscriberSchema.path('phone').validate(function (_v) {
 // - Único por email (si existe)
 // - Único por teléfono (si existe)
 // - Búsquedas rápidas por sessionId
+const { installCustomerScope, finalizeCustomerIndexes } = require('../saas/customers/customerScope');
+installCustomerScope(SubscriberSchema, 'Subscriber');
+
 SubscriberSchema.index(
   { email: 1 },
   EMAIL_INDEX_OPTIONS
@@ -85,6 +88,8 @@ SubscriberSchema.index(
 );
 
 SubscriberSchema.index({ sessionId: 1 });
+
+finalizeCustomerIndexes(SubscriberSchema);
 
 module.exports =
   mongoose.models.Subscriber ||

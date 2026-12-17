@@ -10,6 +10,11 @@ const counterSchema = new mongoose.Schema(
 
 // ❌ Eliminamos el índice manual en _id (Mongo ya lo crea por defecto)
 
+const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
+installTenantScope(counterSchema, { modelName: 'Counter' });
+
+finalizeTenantIndexes(counterSchema);
+
 module.exports =
   mongoose.models.Counter ||
   mongoose.model('Counter', counterSchema, 'counters'); // colección explícita

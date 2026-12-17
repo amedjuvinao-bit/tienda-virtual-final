@@ -438,6 +438,9 @@ const BranchSchema = new mongoose.Schema(
  * Índices
  * ============================ */
 
+const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
+installTenantScope(BranchSchema, { modelName: 'Branch' });
+
 BranchSchema.index({ code: 1 }, { unique: true });
 BranchSchema.index({ active: 1, status: 1, type: 1 });
 BranchSchema.index({ isMain: 1 });
@@ -628,5 +631,7 @@ BranchSchema.set('toObject', {
 /* ============================
  * Export
  * ============================ */
+
+finalizeTenantIndexes(BranchSchema);
 
 module.exports = mongoose.models.Branch || mongoose.model('Branch', BranchSchema);

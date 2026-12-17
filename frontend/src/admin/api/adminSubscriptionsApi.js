@@ -2,6 +2,7 @@ import api from '../../lib/api';
 
 const BASE_URL = '/api/admin/customers/subscriptions';
 
+export function createAdminSubscriptionsApi(api) {
 async function read(path, params, signal) {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -15,10 +16,14 @@ async function read(path, params, signal) {
   }
 }
 
-export function getAdminSubscriptions({ q = '', status = 'all', page = 1 } = {}, { signal } = {}) {
+function getAdminSubscriptions({ q = '', status = 'all', page = 1 } = {}, { signal } = {}) {
   return read('', { q: q.trim(), status, page, limit: 20 }, signal);
 }
 
-export function getAdminSubscription(id, { page = 1 } = {}, { signal } = {}) {
+function getAdminSubscription(id, { page = 1 } = {}, { signal } = {}) {
   return read(`/${encodeURIComponent(id)}`, { page }, signal);
 }
+
+return { getAdminSubscriptions, getAdminSubscription };
+}
+export const { getAdminSubscriptions, getAdminSubscription } = createAdminSubscriptionsApi(api);

@@ -158,6 +158,7 @@ function buildFollowUpPayload(body = {}, current = {}) {
 }
 
 function serializeAdmin(admin) {
+  admin = require('../saas/customers/customerScope').tenantCustomerAdmin(admin);
   if (!admin) return null;
   if (typeof admin !== 'object') return { id: String(admin), name: '' };
 

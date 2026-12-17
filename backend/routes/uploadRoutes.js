@@ -10,6 +10,7 @@ const requireAdmin = require('../middleware/requireAdmin');
 const requirePermission = require('../middleware/requirePermission');
 
 const { mediaUploadOptions } = require('../lib/uploads/mediaUploadPolicy');
+const { catalogUploadFolder } = require('../saas/catalog/catalogUploadFolder');
 
 const router = express.Router();
 const ADMIN_PANEL_BACKGROUND_PROFILE = 'admin-panel-background';
@@ -38,6 +39,7 @@ if (!cloudinaryReady) {
 const storage = new CloudinaryMulterStorage({
   cloudinary,
   params: async (req, file) => {
+    const folder = catalogUploadFolder(req, env.cloudinary.folder || 'tienda_virtual');
     const adminPanelBackground =
       isAdminPanelBackgroundRequest(req) && file.mimetype.startsWith('image/');
     const preserveLoginBackground =
@@ -45,7 +47,7 @@ const storage = new CloudinaryMulterStorage({
 
     if (adminPanelBackground) {
       return {
-        folder: `${env.cloudinary.folder || 'tienda_virtual'}/admin_panel_backgrounds`,
+        folder: `${folder}/admin_panel_backgrounds`,
         resource_type: 'image',
         allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
         transformation: [
@@ -56,7 +58,7 @@ const storage = new CloudinaryMulterStorage({
     }
 
     return {
-      folder: env.cloudinary.folder || 'tienda_virtual',
+      folder,
       resource_type: 'auto',
       allowed_formats: [
         'jpg',

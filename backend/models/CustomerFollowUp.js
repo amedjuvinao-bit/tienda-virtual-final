@@ -186,6 +186,9 @@ const CustomerFollowUpSchema = new mongoose.Schema(
   }
 );
 
+const { installCustomerScope, finalizeCustomerIndexes } = require('../saas/customers/customerScope');
+installCustomerScope(CustomerFollowUpSchema, 'CustomerFollowUp');
+
 cloneDefinitions(CUSTOMER_FOLLOW_UP_INDEX_DEFINITIONS).forEach(({ key, options }) => {
   CustomerFollowUpSchema.index(key, options);
 });
@@ -227,6 +230,8 @@ CustomerFollowUpSchema.methods.toSafeObject = function toSafeObject() {
   obj.customerId = String(this.customer || '');
   return obj;
 };
+
+finalizeCustomerIndexes(CustomerFollowUpSchema);
 
 module.exports = mongoose.models.CustomerFollowUp || mongoose.model('CustomerFollowUp', CustomerFollowUpSchema);
 module.exports.FOLLOW_UP_PRIORITIES = FOLLOW_UP_PRIORITIES;

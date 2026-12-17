@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useContext, useEffect, useId, useRef, useState } from "react";
+import { TenantCatalogContext } from '../tenancy/TenantCatalogContext';
 import { ImagePlus, Trash2 } from "lucide-react";
 import { uploadAdminImage } from "./uploadAdminImage";
 import "./adminImageUpload.css";
@@ -9,6 +10,7 @@ export default function AdminImageUploadField({
   onBusyChange,
   disabled = false,
 }) {
+  const catalog = useContext(TenantCatalogContext);
   const id = useId(),
     callbacks = useRef({ onChange, onBusyChange }),
     request = useRef(null),
@@ -46,7 +48,9 @@ export default function AdminImageUploadField({
     setBusy(true);
     callbacks.current.onBusyChange?.(true);
     try {
-      const url = await uploadAdminImage(file, { signal: controller.signal });
+      const url = catalog
+        ? await catalog.api.upload(file, { signal: controller.signal })
+        : await uploadAdminImage(file, { signal: controller.signal });
       if (!mounted.current || controller.signal.aborted) return;
       callbacks.current.onChange(url);
       setSuccess(true);

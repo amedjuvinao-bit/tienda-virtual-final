@@ -602,6 +602,9 @@ const productSchema = new mongoose.Schema(
 );
 
 // ===== Índices =====
+const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
+installTenantScope(productSchema, { modelName: 'Product' });
+
 productSchema.index({ categories: 1 });
 productSchema.index({ categoryRefs: 1 });
 productSchema.index({ collectionRefs: 1 });
@@ -1130,5 +1133,7 @@ productSchema.post('save', async function syncProductInventoryAfterSave(doc) {
     throw error;
   }
 });
+
+finalizeTenantIndexes(productSchema);
 
 module.exports = mongoose.models.Product || mongoose.model('Product', productSchema);

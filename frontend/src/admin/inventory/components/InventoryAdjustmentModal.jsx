@@ -17,7 +17,7 @@ import {
   Save,
   X,
 } from 'lucide-react';
-import api from '../../../lib/api';
+import { useCatalogApi, useCatalogPermission } from '../../tenancy/TenantCatalogProvider';
 
 const INITIAL_FORM = {
   productId: '',
@@ -479,8 +479,15 @@ function buildMergedProducts(products = [], stockRows = []) {
 
 function buildMergedBranches(branches = [], stockRows = []) {
   const branchMap = new Map();
+  const referenceIds = new Set(branches.map(getBranchId));
+  const policyBranches = [
+    ...branches,
+    ...stockRows.filter((row) => !referenceIds.has(getBranchId(row)))
+      .map((row) => typeof row.branch === 'object' ? row.branch : row.branchSnapshot)
+      .filter(Boolean),
+  ];
   const unavailableIds = new Set(
-    branches
+    policyBranches
       .filter((branch) =>
         branch?.active === false ||
         (branch?.status && branch.status !== 'active') ||
@@ -655,6 +662,8 @@ export default function InventoryAdjustmentModal({
   stockRows = [],
   onSaved,
 }) {
+  const api = useCatalogApi();
+  const canAdjust = useCatalogPermission('inventory:adjust');
   const [form, setForm] = useState(INITIAL_FORM);
   const [products, setProducts] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -940,6 +949,7 @@ export default function InventoryAdjustmentModal({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!canAdjust) return setError('No tienes permiso para realizar este movimiento en este negocio.');
 
     setError('');
     setSuccess('');
@@ -1039,7 +1049,7 @@ export default function InventoryAdjustmentModal({
     ? currentAvailableStock - numericQuantity
     : currentAvailableStock + numericQuantity;
 
-  const canSubmit = !saving && !referenceLoading && !success;
+  const canSubmit = canAdjust && !saving && !referenceLoading && !success;
 
   const steps = [
     { number: 1, label: 'Ubicación', icon: MapPin },

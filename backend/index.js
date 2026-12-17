@@ -50,6 +50,11 @@ const PORT = env.port;
 const mongooseIndexPolicy = applyMongooseIndexPolicy(mongoose, {
   nodeEnv: env.nodeEnv,
 });
+const saasGateway = require('./saas/createSaasGateway').createSaasGateway();
+if (saasGateway.catalogEnabled) {
+  mongoose.set('autoIndex', false);
+  mongoose.set('autoCreate', false);
+}
 
 function tryRequire(relPath) {
   let resolvedPath;
@@ -82,6 +87,7 @@ app.get('/healthz', createDeploymentHealth({
   isStopping: () => Boolean(shutdownLifecycle?.isStopping()),
 }));
 app.use(cors(buildCorsOptions(env)));
+app.use(saasGateway.boundary);
 // Must precede raw shipping/payment webhooks and every writer route.
 app.use(backupMaintenance.middleware);
 const shippingWebhookRoutes = tryRequire('./routes/shippingWebhookRoutes');
@@ -93,6 +99,7 @@ if (shippingWebhookRoutes) {
   );
 }
 app.use(express.json());
+app.use('/api/saas', saasGateway.router);
 app.use(requireCritical('./middleware/storePreparationGate'));
 
 const globalLimiter = rateLimit({
@@ -465,10 +472,11 @@ function startSelectionRetentionJob() {
 
 mongoose
   .connect(env.mongoUri, {
-    autoIndex: mongooseIndexPolicy.autoIndex && !backupMaintenance.isActive(),
+    autoIndex: !saasGateway.catalogEnabled && mongooseIndexPolicy.autoIndex && !backupMaintenance.isActive(),
   })
   .then(async () => {
     await assertStoreInstallationReady(mongoose.connection);
+    if (saasGateway.catalogEnabled) await require('./saas/catalog/catalogIndexes').assertCatalogReady();
     console.log('MongoDB conectado');
     httpServer = await listenHttpServer(app, PORT);
     shutdownLifecycle = createGracefulShutdown({
@@ -496,11 +504,13 @@ mongoose
       !shippingWebhookRecoveryRunning && !orderPostCommitOutboxWorker?.metrics().running &&
       !selectionRetentionWorker?.metrics().running
     );
-    startInventoryReservationExpirationJob();
-    startBillingInvoiceRecoveryJob();
-    startShippingWebhookRecoveryJob();
-    startOrderPostCommitOutboxWorker();
-    startSelectionRetentionJob();
+    if (!saasGateway.enabled) {
+      startInventoryReservationExpirationJob();
+      startBillingInvoiceRecoveryJob();
+      startShippingWebhookRecoveryJob();
+      startOrderPostCommitOutboxWorker();
+      startSelectionRetentionJob();
+    }
   })
   .catch(async err => {
     console.error(startupErrorMessage(err, PORT));

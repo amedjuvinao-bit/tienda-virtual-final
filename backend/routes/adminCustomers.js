@@ -798,6 +798,10 @@ async function loadCurrentAdminForSegments(req) {
       401
     );
   }
+  if (req.tenantContext) {
+    const Preferences = require('../models/TenantCustomerPreferences');
+    return await Preferences.findOne({ userId: adminId }) || new Preferences({ userId: adminId });
+  }
   const admin = await AdminUser.findOne({ _id: adminId, deletedAt: null });
   if (!admin) {
     throw createRouteError(

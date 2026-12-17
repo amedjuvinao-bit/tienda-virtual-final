@@ -314,6 +314,7 @@ async function requireAdmin(req, res, next) {
       }
 
       attachDbAdmin(req, adminUser, decoded);
+      require('../saas/catalog/tenantAdminScope').applyTenantAdminScope(req);
 
       const twoFactorPolicy = buildTwoFactorPolicy(adminUser);
       req.adminTwoFactorPolicy = twoFactorPolicy;

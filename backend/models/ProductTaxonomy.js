@@ -78,6 +78,9 @@ const productTaxonomySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
+installTenantScope(productTaxonomySchema, { modelName: 'ProductTaxonomy' });
+
 productTaxonomySchema.index(
   { kind: 1, slug: 1 },
   {
@@ -130,6 +133,8 @@ productTaxonomySchema.pre(
 );
 
 productTaxonomySchema.statics.KINDS = TAXONOMY_KINDS;
+
+finalizeTenantIndexes(productTaxonomySchema);
 
 module.exports =
   mongoose.models.ProductTaxonomy ||

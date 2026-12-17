@@ -1,17 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { BookmarkPlus, Loader2, Play, Trash2 } from 'lucide-react';
 
-import {
-  createAdminCustomerSavedSegment,
-  deleteAdminCustomerSavedSegment,
-  getAdminCustomerSavedSegments,
-} from '../api/adminCustomersApi';
+import useCustomersApi from '../tenancy/useCustomersApi';
 
 function cleanName(value) {
   return String(value || '').trim().replace(/\s+/g, ' ').slice(0, 80);
 }
 
 export default function CustomerSavedSegments({ filters, onApply }) {
+  const { createAdminCustomerSavedSegment, deleteAdminCustomerSavedSegment, getAdminCustomerSavedSegments, } = useCustomersApi();
   const [segments, setSegments] = useState([]);
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(true);

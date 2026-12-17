@@ -44,6 +44,7 @@ function canServeBranch(admin = {}, branchId = '') {
 }
 
 function serializeCrmAdmin(admin = {}) {
+  admin = require('../saas/customers/customerScope').tenantCustomerAdmin(admin);
   if (!admin) return null;
   const name = cleanText(
     admin.displayName ||
@@ -85,6 +86,9 @@ async function listAssignableCrmAdmins(req, { branchId = '' } = {}) {
     .select('username displayName firstName lastName role branches defaultBranch')
     .sort({ displayName: 1, username: 1 })
     .lean();
+  if (require('../saas/customers/customerScope').customerDirectory()) {
+    return admins.map(serializeCrmAdmin).filter(Boolean);
+  }
   const allowedBranches = new Set(access.branchIds || []);
   const targetBranch = cleanText(branchId);
 

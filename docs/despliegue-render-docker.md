@@ -8,17 +8,22 @@
 | Node.js, Express y tareas existentes | Una instancia Docker en Render |
 | Datos | MongoDB Atlas, con soporte de transacciones |
 | Imágenes nuevas | Cloudinary, con la configuración existente |
-| Respaldos cifrados e imágenes locales heredadas | Disco persistente `/var/data` |
+| Respaldos cifrados | Directorio temporal `/var/data/backups`; descargar y conservar fuera de Render |
+| Imágenes locales heredadas | Archivos incluidos en la imagen Docker; nuevas imágenes en Cloudinary |
 | Dominio y correo empresarial | Servicios externos que se conectan al publicar |
 
-`render.yaml` propone región Virginia, instancia Starter y disco de 5 GB. Son
-valores iniciales para revisar antes de contratar. La memoria y el disco deben
-dimensionarse con el catálogo, el tamaño del respaldo y el uso esperado; esta
-plantilla no constituye una prueba de capacidad ni de alta disponibilidad.
-Elegir una región de Atlas cercana a la del backend.
+`render.yaml` conserva los dos servicios existentes: backend Free en Virginia
+y frontend estático, sin disco persistente. Las tres variables SaaS permanecen
+en `false` mientras se completa la adaptación comercial. El servicio SaaS no se
+aprovisiona en esta integración. Esta configuración no constituye una prueba
+de capacidad ni de alta disponibilidad; elegir una región de Atlas cercana al backend.
 
-No se ha contratado ni activado ningún servicio con estos archivos. La creación
-del Blueprint en Render sí puede generar cargos por servidor y almacenamiento.
+No crear otro Blueprint o servicios duplicados para actualizar Rosa Boutique.
+Los archivos locales creados durante la ejecución son temporales en Free y se
+pierden al reiniciar, suspender o desplegar. Cloudinary y Atlas conservan los
+datos externos; descargar las copias y sus registros fuera del servidor. Free
+se suspende por inactividad y tiene cuotas; los proveedores externos mantienen
+sus propias condiciones y costos.
 
 ## Archivos de publicación
 
@@ -26,12 +31,13 @@ del Blueprint en Render sí puede generar cargos por servidor y almacenamiento.
   producción desde el lockfile y MongoDB Database Tools 100.20.1 con SHA-256.
 - `.dockerignore`: permite únicamente los archivos necesarios para el backend;
   excluye `.env`, dependencias locales, pruebas y respaldos.
-- `deploy/backend-entrypoint.sh`: prepara el disco, conserva las imágenes locales
+- `deploy/backend-entrypoint.sh`: prepara los directorios, conserva las imágenes locales
   heredadas sin sobrescribir archivos existentes y ejecuta Node como uid 1000.
 - `deploy/build-frontend.mjs`: exige el origen HTTPS de acceso a la API, compila ambas
   entradas y retira únicamente del artefacto comercial las políticas antiguas de
   desarrollo de `public/legal`. Esos originales permanecen en el repositorio.
-- `.github/workflows/deployment-ci.yml`: valida el Blueprint oficial, compila el
+- `.github/workflows/deployment-ci.yml`: valida el Blueprint oficial y exige
+  Free sin disco y SaaS desactivado para la tienda actual. Compila el
   frontend y prueba la imagen con dos MongoDB desechables. No publica imágenes,
   no usa credenciales de negocio y no crea servicios de pago.
 
@@ -62,8 +68,9 @@ ese artefacto: Render lo reconstruye con la URL real introducida en su panel.
 2. Elegir un dominio disponible y registrarlo en una cuenta del propietario.
 3. Prever el frontend y el backend bajo el mismo dominio, por ejemplo
    `www.tudominio.com` y `api.tudominio.com`.
-4. Elegir el buzón empresarial y el proveedor de envío automático. Se conserva
-   el módulo SMTP existente. En Render de pago usar SMTP 465 o 587; no puerto 25.
+4. Elegir el buzón empresarial y el proveedor de envío automático. Rosa Boutique
+   utiliza Gmail API por HTTPS, compatible con Free. Se conserva el transporte
+   SMTP para otros alojamientos; los puertos 25, 465 y 587 están bloqueados en Free.
 
 El navegador accede a la API a través de `/api/*` en la misma dirección de la
 tienda. Render reenvía esas peticiones al backend existente; `/uploads/*` conserva
@@ -134,12 +141,13 @@ Revisar en el panel los destinos de Wompi, Factus, correo e integraciones de env
 con las URLs definitivas. Las credenciales de producción deben pertenecer a sus
 cuentas reales; esta preparación no las activa ni ejecuta cobros o facturas.
 
-## 4. Crear los servicios
+## 4. Actualizar los servicios existentes
 
 1. Integrar la preparación revisada en `main` después del CI.
-2. En Render, crear un Blueprint desde ese repositorio y `render.yaml`.
-3. Revisar el presupuesto de servidor, disco y cualquier otro servicio antes de
-   confirmar su creación. Atlas, correo y dominio tienen facturación separada.
+2. Conservar el Blueprint y los dos servicios existentes. La sincronización
+   mantiene el backend Free y no debe añadir un disco ni otro servicio.
+3. Verificar el plan y la ausencia de recursos adicionales. Atlas, correo y
+   dominio tienen sus propias condiciones; no cambiar sus cuentas ni claves.
 4. Introducir los valores privados. El Blueprint resuelve las tres direcciones
    HTTPS públicas automáticamente; no introducir túneles `trycloudflare.com` ni
    direcciones `localhost`. El nombre del servicio no garantiza que su subdominio
@@ -162,14 +170,16 @@ páginas comerciales actuales. La vista previa mantiene `page-preview.html`.
 ## 5. Operación, respaldos y actualizaciones
 
 - Render comprueba `/healthz`. El endpoint consulta MongoDB con un plazo de dos
-  segundos y devuelve solamente `{ "ok": true/false }`. No muestra credenciales
+  segundos mediante una señal de cancelación por consulta, sin cambiar los
+  plazos del cliente comercial compartido. Devuelve solamente `{ "ok": true/false }`. No muestra credenciales
   ni diagnósticos internos. Una pausa por respaldo no provoca por sí sola el
   reinicio del proceso.
 - El cierre por SIGTERM deja hasta 25 segundos para terminar solicitudes y
   tareas en curso antes de cerrar MongoDB. Render aplica un plazo fijo de
   30 segundos a los servicios con disco y no permite personalizarlo mediante
   `maxShutdownDelaySeconds`; ese campo debe permanecer ausente del Blueprint.
-- Los trabajos existentes siguen dentro de una única instancia. No agregar
+- Los trabajos existentes siguen dentro de una única instancia y se interrumpen
+  cuando Free se suspende; revisar los pendientes al despertar. No agregar
   otro backend o worker escritor sin revisar la coordinación de respaldos.
 - `BACKUP_PANEL_SINGLE_INSTANCE` se administra directamente en Render. El
   Blueprint la declara con `sync: false` para conservar la decisión operacional
@@ -184,11 +194,13 @@ páginas comerciales actuales. La vista previa mantiene `page-preview.html`.
   mientras existan esos escritores. La variable es una confirmación del operador,
   no un mecanismo de detección de procesos externos.
 - El botón existente pausa la tienda, genera la copia cifrada y comprueba una
-  restauración. Programar su ejecución operacional según el volumen de ventas;
+  restauración. En Free los archivos e historial locales son temporales:
+  descargar la copia y su registro después de cada ejecución y verificar su
+  integridad en un destino externo. Programar su ejecución según el volumen de ventas;
   este despliegue no añade una tarea nocturna ni modifica el módulo de respaldo.
-- Descargar y conservar una copia cifrada fuera del proveedor. El disco
-  persistente no sustituye una copia externa ni las claves de recuperación.
-- Con disco persistente, los despliegues del backend tienen una interrupción
+- Descargar y conservar una copia cifrada fuera del proveedor, junto con sus
+  metadatos; guardar las claves de recuperación en un gestor privado separado.
+- Si se contrata un disco persistente en otro alcance, los despliegues tienen una interrupción
   breve. Esta configuración no ofrece publicación sin interrupciones ni múltiples
   réplicas. Una ampliación de alta disponibilidad requiere otro diseño de respaldo.
 - `checksPass` retrasa actualizaciones automáticas hasta que pasan los checks de
@@ -207,6 +219,7 @@ ventas reales después de esas comprobaciones. Son pruebas de la instalación
 externa, diferentes de repetir los módulos ya aprobados.
 
 Referencias: [Docker en Render](https://render.com/docs/docker),
+[Render Free](https://render.com/docs/free),
 [Blueprint](https://render.com/docs/blueprint-spec),
 [discos](https://render.com/docs/disks),
 [despliegues tras CI](https://render.com/docs/deploys),

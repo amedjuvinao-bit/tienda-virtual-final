@@ -20,7 +20,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import api from '../../../lib/api';
+import { useCatalogApi } from '../../tenancy/TenantCatalogProvider';
 
 const MOVEMENT_TYPE_LABELS = {
   initial_stock: 'Stock inicial',
@@ -356,6 +356,7 @@ function getDifferenceStatus(difference) {
 }
 
 export default function InventoryKardexModal({ open, onClose, stockRow }) {
+  const api = useCatalogApi();
   const [kardex, setKardex] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

@@ -14,7 +14,7 @@ import {
   Save,
   X,
 } from 'lucide-react';
-import api from '../../../lib/api';
+import { useCatalogApi, useCatalogPermission } from '../../tenancy/TenantCatalogProvider';
 
 const INITIAL_FORM = {
   sourceStockId: '',
@@ -307,8 +307,15 @@ function getBranchesFromResponse(response) {
 
 function buildMergedBranches(branches = [], stockRows = []) {
   const branchMap = new Map();
+  const referenceIds = new Set(branches.map(getBranchId));
+  const policyBranches = [
+    ...branches,
+    ...stockRows.filter((row) => !referenceIds.has(getBranchId(row)))
+      .map((row) => typeof row.branch === 'object' ? row.branch : row.branchSnapshot)
+      .filter(Boolean),
+  ];
   const unavailableIds = new Set(
-    branches
+    policyBranches
       .filter((branch) =>
         branch?.active === false ||
         (branch?.status && branch.status !== 'active') ||
@@ -408,6 +415,8 @@ export default function InventoryTransferModal({
   initialSuggestion = null,
   onSaved,
 }) {
+  const api = useCatalogApi();
+  const canTransfer = useCatalogPermission('inventory:transfer');
   const [form, setForm] = useState(INITIAL_FORM);
   const [branches, setBranches] = useState([]);
   const [referenceLoading, setReferenceLoading] = useState(false);
@@ -552,6 +561,7 @@ export default function InventoryTransferModal({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!canTransfer) return setError('No tienes permiso para realizar este movimiento en este negocio.');
 
     setError('');
     setSuccess('');
@@ -659,6 +669,7 @@ export default function InventoryTransferModal({
   };
 
   const canSubmit =
+    canTransfer &&
     !saving &&
     !referenceLoading &&
     Boolean(selectedSourceStock) &&

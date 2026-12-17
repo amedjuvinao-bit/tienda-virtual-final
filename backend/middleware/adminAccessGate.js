@@ -1,6 +1,7 @@
 // backend/middleware/adminAccessGate.js
 
 const crypto = require('crypto');
+const { bindTenantCallback } = require('../saas/catalog/tenantPersistence');
 
 const requireAdmin = require('./requireAdmin');
 const requirePermission = require('./requirePermission');
@@ -248,18 +249,19 @@ function attachAuditLogger(req, res, rule) {
 
   req.adminRequestId = getRequestId(req);
 
-  res.once('finish', async () => {
+  res.once('finish', bindTenantCallback(async () => {
     pendingAudits += 1;
     try {
       const payload = buildAuditPayload(req, res, rule, startedAt);
 
-      await AdminAuditLog.create(payload);
+      const Audit = req.tenantContext ? require('../models/TenantCatalogAuditLog') : AdminAuditLog;
+      await Audit.create(payload);
     } catch (error) {
       console.error('[adminAccessGate] Error guardando auditoría:', error.message);
     } finally {
       pendingAudits -= 1;
     }
-  });
+  }));
 }
 
 function rejectUnknownPermission(req, res, rule) {
@@ -297,7 +299,7 @@ function adminAccessGate(req, res, next) {
 
   const rule = findAdminRoutePermission(
     req.method,
-    req.originalUrl || req.url,
+    req.tenantRoutePath || req.originalUrl || req.url,
     req.query
   );
 

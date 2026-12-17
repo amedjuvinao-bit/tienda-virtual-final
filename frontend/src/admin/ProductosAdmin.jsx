@@ -24,7 +24,7 @@ import Can from './security/Can';
 import useAdminPermissions from './security/useAdminPermissions';
 import { formatProductTypeLabel, PRODUCT_TYPES } from './products/productCatalogConfig';
 import { normalizeProductPageResponse } from '../utils/productPagination';
-import api from '../lib/api';
+import { TenantCatalogProvider, useCatalogApi } from './tenancy/TenantCatalogProvider';
 
 function formatCurrency(value) {
   return Number(value || 0).toLocaleString('es-CO', {
@@ -279,7 +279,12 @@ const EMPTY_SUMMARY = {
   saleValue: 0,
 };
 
-export default function ProductosAdmin({ initialMissing = '' }) {
+export default function ProductosAdmin({ tenantId, ...props }) {
+  return <TenantCatalogProvider tenantId={tenantId}><ProductosAdminWorkspace {...props} /></TenantCatalogProvider>;
+}
+
+function ProductosAdminWorkspace({ initialMissing = '' }) {
+  const api = useCatalogApi();
   const { can } = useAdminPermissions();
 
   const canUpdateProduct = can('products:update');

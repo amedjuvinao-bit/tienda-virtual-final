@@ -10,6 +10,13 @@ api="${test_run}-api"
 volume="${test_run}-data"
 temp="$(mktemp -d)"
 
+report_failure() {
+  local result=$?
+  printf 'Falló la comprobación Docker en la línea %s (código %s).\n' "${BASH_LINENO[0]}" "$result" >&2
+  return "$result"
+}
+trap report_failure ERR
+
 cleanup() {
   result=$?
   if [ "$result" -ne 0 ]; then docker logs "$api" 2>/dev/null | tail -60 || true; fi

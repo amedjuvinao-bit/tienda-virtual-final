@@ -23,7 +23,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import api from '../../../lib/api';
+import { useCatalogApi } from '../../tenancy/TenantCatalogProvider';
 import '../inventoryPlus.css';
 
 const styles = {
@@ -902,6 +902,7 @@ function TransferActivityCard({ item }) {
 }
 
 export default function InventoryAlertsPanel({ open, onClose, onPrepareTransfer, initialTab = 'priorities' }) {
+  const api = useCatalogApi();
   const [alerts, setAlerts] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

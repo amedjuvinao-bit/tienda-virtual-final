@@ -32,6 +32,14 @@ function coversEmail(index) {
   );
 }
 function ensureEmailIndex(Model) {
+  if (require('../../saas/customers/customerScope').customersTenancyEnabled()) {
+    require('../../saas/catalog/tenantPersistence').currentTenant();
+    return Model.collection.indexes().then(indexes => {
+      const index = indexes.find(item => item.unique && Object.keys(item.key).length === 2 && item.key.tenantId === 1 && item.key.email === 1);
+      if (!index || indexes.some(coversEmail)) throw new Error('TENANT_SUBSCRIBER_INDEX_REQUIRED');
+      return index.name;
+    }).catch(() => { throw Object.assign(new Error('Revisa los índices de suscriptores del negocio antes de continuar.'), { code: 'NEWSLETTER_INDEX_UNAVAILABLE', statusCode: 503 }); });
+  }
   if (!initialized.has(Model)) {
     const pending = (async () => {
       if (Model.collection.indexes) {

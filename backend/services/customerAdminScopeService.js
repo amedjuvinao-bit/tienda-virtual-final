@@ -44,6 +44,10 @@ function buildCustomerBranchAccess(req = {}, options = {}) {
     };
   }
 
+  if (req.tenantContext && requestedBranchId && !(req.tenantBranches || []).some(row => String(row.branch) === requestedBranchId)) {
+    return { ok: false, status: 403, error: 'BRANCH_FORBIDDEN', message: 'La sede no pertenece al negocio seleccionado.', branchIds: [] };
+  }
+
   if (canAdminSeeAllBranches(req)) {
     return {
       ok: true,

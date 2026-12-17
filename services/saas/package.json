@@ -1,0 +1,20 @@
+{
+  "name": "tienda-saas",
+  "version": "0.1.0",
+  "private": true,
+  "engines": { "node": ">=20.19.0" },
+  "scripts": {
+    "start": "node src/server.js",
+    "indexes:plan": "node scripts/indexes.js --plan",
+    "indexes:apply": "node scripts/indexes.js --apply",
+    "indexes:verify": "node scripts/indexes.js --verify",
+    "test": "node --test test/tenantContext.test.js test/serviceRequest.test.js test/app.test.js",
+    "test:integration": "node --test test/registry.integration.test.js"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.6.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.4"
+  }
+}

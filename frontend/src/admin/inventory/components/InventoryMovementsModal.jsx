@@ -15,7 +15,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import api from '../../../lib/api';
+import { useCatalogApi, useCatalogPermission } from '../../tenancy/TenantCatalogProvider';
 
 const MOVEMENT_TYPE_LABELS = {
   initial_stock: 'Stock inicial',
@@ -442,6 +442,8 @@ export default function InventoryMovementsModal({
   stockRow,
   onChanged,
 }) {
+  const api = useCatalogApi();
+  const canReverse = useCatalogPermission('inventory:adjust');
   const [movements, setMovements] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -961,7 +963,7 @@ export default function InventoryMovementsModal({
                               </td>
 
                               <td className="px-4 py-4 text-right" style={{ width: '170px', minWidth: '170px' }}>
-                                {canReverseMovement(movement) ? (
+                                {canReverse && canReverseMovement(movement) ? (
                                   <button
                                     type="button"
                                     onClick={() => openReverseConfirm(movement)}

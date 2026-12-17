@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, Eye, Mail, RefreshCw, Search, ShieldCheck } from 'lucide-react';
-import { getAdminSubscription, getAdminSubscriptions } from '../api/adminSubscriptionsApi';
+import { useSubscriptionsApi } from '../tenancy/useCustomersApi';
 import './newsletterSubscribers.css';
 
 const STATUS_LABELS = {
@@ -58,6 +58,7 @@ function Proof({ proof }) {
 }
 
 function SubscriptionDetail({ id, reload, onClose }) {
+  const { getAdminSubscription } = useSubscriptionsApi();
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -109,6 +110,7 @@ function SubscriptionDetail({ id, reload, onClose }) {
 }
 
 export default function NewsletterSubscribersPanel({ initialSearch = '' }) {
+  const { getAdminSubscription, getAdminSubscriptions } = useSubscriptionsApi();
   const [search, setSearch] = useState(initialSearch);
   const [q, setQ] = useState(initialSearch);
   const [status, setStatus] = useState('all');
