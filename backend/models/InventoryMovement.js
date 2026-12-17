@@ -543,6 +543,9 @@ const InventoryMovementSchema = new mongoose.Schema(
  * Índices
  * ============================ */
 
+const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
+installTenantScope(InventoryMovementSchema, { modelName: 'InventoryMovement' });
+
 InventoryMovementSchema.index({ product: 1, createdAt: -1 });
 InventoryMovementSchema.index({ product: 1, variantKey: 1, createdAt: -1 });
 InventoryMovementSchema.index({ product: 1, 'variant.size': 1, 'variant.color': 1 });
@@ -748,6 +751,8 @@ InventoryMovementSchema.statics.buildProductSnapshot = function buildProductSnap
     category: cleanText(product.category),
   };
 };
+
+finalizeTenantIndexes(InventoryMovementSchema);
 
 module.exports =
   mongoose.models.InventoryMovement ||

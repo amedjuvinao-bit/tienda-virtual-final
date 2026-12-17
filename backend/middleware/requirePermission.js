@@ -136,6 +136,7 @@ async function loadRolePermissions(req) {
 }
 
 async function getEffectivePermissions(req) {
+  if (req.tenantContext) return require('../saas/catalog/tenantAdminScope').tenantPermissions(req.tenantContext);
   if (req.adminEffectivePermissionsLoaded) {
     return req.adminEffectivePermissions || [];
   }

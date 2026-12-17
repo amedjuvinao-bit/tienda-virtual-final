@@ -365,6 +365,9 @@ const inventoryReservationSchema = new Schema(
   }
 );
 
+const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
+installTenantScope(inventoryReservationSchema, { modelName: 'InventoryReservation' });
+
 inventoryReservationSchema.index({
   status: 1,
   expiresAt: 1,
@@ -456,6 +459,8 @@ inventoryReservationSchema.statics.activeStatuses = function activeStatuses() {
 inventoryReservationSchema.statics.finalStatuses = function finalStatuses() {
   return ['confirmed', 'released', 'expired', 'cancelled', 'failed'];
 };
+
+finalizeTenantIndexes(inventoryReservationSchema);
 
 module.exports =
   mongoose.models.InventoryReservation ||

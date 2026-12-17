@@ -5,7 +5,7 @@ import AdminImageUploadField from './media/AdminImageUploadField';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import ColorBarPicker from '../components/ColorBarPicker.jsx';
-import api from '../lib/api';
+import { TenantCatalogProvider, useCatalogApi, useCatalogPermission } from './tenancy/TenantCatalogProvider';
 import {
   CATEGORY_SUGGESTIONS,
   PRODUCT_TYPES,
@@ -591,8 +591,14 @@ export function getProductFormStepIssues(step, values = {}) {
   return issues;
 }
 
-export default function FormularioProducto() {
+export default function FormularioProducto({ tenantId } = {}) {
+  return <TenantCatalogProvider tenantId={tenantId}><FormularioProductoWorkspace /></TenantCatalogProvider>;
+}
+
+function FormularioProductoWorkspace() {
+  const api = useCatalogApi();
   const { id } = useParams();
+  const canWrite = useCatalogPermission(id ? 'products:update' : 'products:create');
   const navigate = useNavigate();
 
   const [sku, setSku] = useState('');
@@ -1170,7 +1176,7 @@ export default function FormularioProducto() {
 
   const subirImagen = async ({ file, gallery = false, variantKey = '' }) => {
     if (!file) return;
-    if (!CLOUD_NAME || !UPLOAD_PRESET) {
+    if (!api.tenantId && (!CLOUD_NAME || !UPLOAD_PRESET)) {
       toast.error('Cloudinary no está configurado.');
       return;
     }
@@ -1181,7 +1187,9 @@ export default function FormularioProducto() {
     if (UPLOAD_FOLDER) formData.append('folder', UPLOAD_FOLDER);
 
     try {
-      const res = await axios.post(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, formData);
+      const res = api.tenantId
+        ? { data: { secure_url: await api.upload(file) } }
+        : await axios.post(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, formData);
       const url = res.data.secure_url;
 
       if (variantKey) {
@@ -1677,6 +1685,7 @@ export default function FormularioProducto() {
 
   const guardarProducto = async (event) => {
     event.preventDefault();
+    if (!canWrite) return toast.error('No tienes permiso para guardar productos en este negocio.');
     if (cargando || uploadingSeoImage) return;
 
     if (!sku) return toast.error('SKU es obligatorio. Elige una categoría.');
@@ -3281,7 +3290,7 @@ export default function FormularioProducto() {
               ) : (
                 <button
                   type="submit"
-                  disabled={cargando || uploadingSeoImage || formInvalid}
+                  disabled={!canWrite || cargando || uploadingSeoImage || formInvalid}
                   className="rounded-xl px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                   style={actionButtonStyle()}
                 >

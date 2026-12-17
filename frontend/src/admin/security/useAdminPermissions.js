@@ -1,6 +1,7 @@
 // frontend/src/admin/security/useAdminPermissions.js
 
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
+import { TenantCatalogContext } from '../tenancy/TenantCatalogContext';
 import { useAuth } from '../../context/AuthContext';
 import {
   hasAdminPermission,
@@ -12,7 +13,9 @@ import {
 } from './adminPermissions';
 
 export default function useAdminPermissions() {
-  const { adminUser } = useAuth();
+  const { adminUser: identityUser } = useAuth();
+  const catalog = useContext(TenantCatalogContext);
+  const adminUser = useMemo(() => catalog ? { ...identityUser, ...catalog.profile, role: catalog.profile.adminRole } : identityUser, [identityUser, catalog]);
 
   const permissions = useMemo(() => {
     return Array.from(getAdminUserPermissions(adminUser));

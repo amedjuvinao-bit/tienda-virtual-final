@@ -331,7 +331,9 @@
     "store:install": "node scripts/installStore.js",
     "test:store-installation": "node --test test/storeInstallation.test.js",
     "test:store-installation-integration": "node --test test/storeInstallation.integration.test.js",
-    "test:store-setup": "node --test test/storeSetup.test.js"
+    "test:store-setup": "node --test test/storeSetup.test.js",
+    "test:saas-catalog": "node --test test/tenantCatalogGuards.test.js",
+    "test:saas-catalog-integration": "node --test test/tenantCatalog.integration.test.js"
   },
   "keywords": [],
   "author": "",

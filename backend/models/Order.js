@@ -7,6 +7,9 @@ const { registerOrderIndexes } = require('./order/registerOrderIndexes');
 
 const OrderSchema = createOrderSchema();
 
+const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
+installTenantScope(OrderSchema, { modelName: 'Order' });
+
 registerOrderIndexes(OrderSchema);
 registerOrderHooks(OrderSchema);
 
@@ -19,5 +22,7 @@ OrderSchema.set('toJSON', {
   },
 });
 OrderSchema.set('toObject', { virtuals: true, versionKey: false });
+
+finalizeTenantIndexes(OrderSchema);
 
 module.exports = mongoose.models.Order || mongoose.model('Order', OrderSchema);

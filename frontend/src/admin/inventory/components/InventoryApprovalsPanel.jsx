@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import api from '../../../lib/api';
+import { useCatalogApi } from '../../tenancy/TenantCatalogProvider';
 import useAdminPermissions from '../../security/useAdminPermissions';
 
 const TYPE_LABELS = {
@@ -132,6 +132,7 @@ function formatDate(value) {
 }
 
 export default function InventoryApprovalsPanel({ onChanged }) {
+  const api = useCatalogApi();
   const { can } = useAdminPermissions();
   const canApprove = can('inventory:approve');
   const [open, setOpen] = useState(false);

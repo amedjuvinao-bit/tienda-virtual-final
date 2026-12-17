@@ -26,7 +26,7 @@ function createSaasGateway({ config = readSaasGatewayConfig(), authenticate, cli
     return { enabled: false, router, boundary: (req, res, next) => next() };
   }
   const saasClient = client || createSaasClient(config);
-  router.use(rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false }));
+  router.use(rateLimit({ windowMs: 60_000, limit: config.catalogEnabled ? 300 : 60, standardHeaders: 'draft-8', legacyHeaders: false }));
   router.use(authenticate || require('../middleware/requireAdmin'));
   router.use((req, res, next) => { try { requireDatabaseIdentity(req); next(); } catch (error) { next(error); } });
   router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -41,6 +41,9 @@ function createSaasGateway({ config = readSaasGatewayConfig(), authenticate, cli
     commercialReady: false,
   }));
   router.get('/tenants/:tenantId/memberships', async (req, res) => res.json(await saasClient.listMemberships(req.adminUserId, req.params.tenantId)));
+  if (config.catalogEnabled) {
+    router.use('/tenants/:tenantId/catalog', createRequireTenant(saasClient), require('./catalog/createCatalogRouter').createCatalogRouter());
+  }
   router.use((req, res) => res.status(404).json({ error: 'SAAS_ROUTE_NOT_FOUND', message: 'Ruta no disponible.' }));
   router.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
@@ -54,7 +57,7 @@ function createSaasGateway({ config = readSaasGatewayConfig(), authenticate, cli
     if (pathname === '/api/saas' || pathname.startsWith('/api/saas/') || IDENTITY_ROUTES.has(`${req.method} ${pathname}`)) return next();
     res.status(503).json({ error: 'TENANT_MODULE_NOT_READY', message: 'Este módulo está pendiente de adaptación por negocio.' });
   }
-  return { enabled: true, router, boundary };
+  return { enabled: true, catalogEnabled: Boolean(config.catalogEnabled), router, boundary };
 }
 
 module.exports = { createSaasGateway };

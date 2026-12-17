@@ -22,7 +22,7 @@ import {
   ShieldCheck,
   Warehouse,
 } from 'lucide-react';
-import api from '../lib/api';
+import { TenantCatalogProvider, useCatalogApi, useCatalogPermission } from './tenancy/TenantCatalogProvider';
 import InventoryAdjustmentModal from './inventory/components/InventoryAdjustmentModal';
 import InventoryApprovalsPanel from './inventory/components/InventoryApprovalsPanel';
 import InventoryAlertsPanel from './inventory/components/InventoryAlertsPanel';
@@ -336,7 +336,7 @@ function getRowsFromResponse(response) {
   return [];
 }
 
-async function fetchAllPages(endpoint, params = {}) {
+async function fetchAllPages(api, endpoint, params = {}) {
   const rows = [];
   let page = 1;
   let totalPages = 1;
@@ -432,7 +432,15 @@ function getMovementQuantity(movement) {
   return quantity;
 }
 
-export default function InventoryAdmin({ openAlerts = false, alertTab = 'priorities' }) {
+export default function InventoryAdmin({ tenantId, ...props }) {
+  return <TenantCatalogProvider tenantId={tenantId}><InventoryAdminWorkspace {...props} /></TenantCatalogProvider>;
+}
+
+function InventoryAdminWorkspace({ openAlerts = false, alertTab = 'priorities' }) {
+  const api = useCatalogApi();
+  const canAdjust = useCatalogPermission('inventory:adjust');
+  const canTransfer = useCatalogPermission('inventory:transfer');
+  const canExport = useCatalogPermission('inventory:export');
   const [activeView, setActiveView] = useState(openAlerts ? 'alerts' : 'summary');
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [openRowMenuId, setOpenRowMenuId] = useState('');
@@ -461,8 +469,8 @@ export default function InventoryAdmin({ openAlerts = false, alertTab = 'priorit
       setError('');
 
       const [stockData, movementsData, branchesResponse] = await Promise.all([
-        fetchAllPages('/api/admin/inventory/stock'),
-        fetchAllPages('/api/admin/inventory/movements'),
+        fetchAllPages(api, '/api/admin/inventory/stock'),
+        fetchAllPages(api, '/api/admin/inventory/movements'),
         api.get('/api/admin/branches', { params: { page: 1, limit: 100, sort: 'name' } }),
       ]);
 
@@ -688,7 +696,7 @@ export default function InventoryAdmin({ openAlerts = false, alertTab = 'priorit
           </div>
 
           <div className="inventory-shell__actions">
-            <button type="button" onClick={() => setAdjustmentModalOpen(true)} className="inventory-button inventory-button--primary">
+            <button type="button" disabled={!canAdjust} onClick={() => setAdjustmentModalOpen(true)} className="inventory-button inventory-button--primary">
               <Plus size={17} /> Nuevo movimiento
             </button>
             <div className="inventory-actions-menu">
@@ -697,10 +705,10 @@ export default function InventoryAdmin({ openAlerts = false, alertTab = 'priorit
               </button>
               {actionsMenuOpen && (
                 <div className="inventory-actions-menu__panel">
-                  <button type="button" onClick={() => { setActionsMenuOpen(false); openGeneralTransferModal(); }}><ArrowRightLeft size={16} /> Trasladar entre sedes</button>
+                  <button type="button" disabled={!canTransfer} onClick={() => { setActionsMenuOpen(false); openGeneralTransferModal(); }}><ArrowRightLeft size={16} /> Trasladar entre sedes</button>
                   <button type="button" onClick={() => { setActionsMenuOpen(false); setAlertsPanelOpen(true); }}><Gauge size={16} /> Abrir centro de control</button>
                   <button type="button" onClick={() => { setActionsMenuOpen(false); loadInventory(); }}><RefreshCw size={16} /> Actualizar información</button>
-                  <button type="button" onClick={() => { setActionsMenuOpen(false); exportInventory(); }} disabled={exporting}><Download size={16} /> {exporting ? 'Preparando archivo...' : 'Exportar inventario'}</button>
+                  <button type="button" onClick={() => { setActionsMenuOpen(false); exportInventory(); }} disabled={exporting || !canExport}><Download size={16} /> {exporting ? 'Preparando archivo...' : 'Exportar inventario'}</button>
                 </div>
               )}
             </div>
@@ -787,7 +795,7 @@ export default function InventoryAdmin({ openAlerts = false, alertTab = 'priorit
               <h2>Existencias</h2>
               <p>{formatNumber(filteredStockRows.length)} resultados · página {currentPage} de {totalPages}</p>
             </div>
-            <button type="button" onClick={exportInventory} disabled={exporting || filteredStockRows.length === 0} className="inventory-button inventory-button--soft">
+            <button type="button" onClick={exportInventory} disabled={!canExport || exporting || filteredStockRows.length === 0} className="inventory-button inventory-button--soft">
               <Download size={16} /> {exporting ? 'Preparando archivo...' : 'Exportar CSV'}
             </button>
           </div>
@@ -833,7 +841,7 @@ export default function InventoryAdmin({ openAlerts = false, alertTab = 'priorit
                     <button type="button" onClick={() => setOpenRowMenuId((id) => id === rowId ? '' : rowId)} aria-label={`Gestionar ${getProductTitle(row)}`}><MoreHorizontal size={19} /></button>
                     {openRowMenuId === rowId && (
                       <div className="inventory-row-menu__panel">
-                        <button type="button" onClick={() => { setOpenRowMenuId(''); openTransferFromCard(row); }} disabled={available <= 0}><ArrowRightLeft size={15} /> Trasladar</button>
+                        <button type="button" onClick={() => { setOpenRowMenuId(''); openTransferFromCard(row); }} disabled={!canTransfer || available <= 0}><ArrowRightLeft size={15} /> Trasladar</button>
                         <button type="button" onClick={() => openMovements(row)}><Activity size={15} /> Movimientos</button>
                         <button type="button" onClick={() => { setOpenRowMenuId(''); setKardexModalRow(row); }}><BookOpen size={15} /> Kardex</button>
                       </div>

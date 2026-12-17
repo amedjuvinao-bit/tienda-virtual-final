@@ -31,10 +31,14 @@ jobs:
         run: |
           npm --prefix backend ci
           npm --prefix services/saas ci
+          npm --prefix frontend ci
       - name: Comprobar contexto, autenticación de servicio y gateway
         run: |
           npm --prefix services/saas test
           npm --prefix backend run test:saas
+          npm --prefix backend run test:saas-catalog
+          npm --prefix frontend run test:tenant-catalog
+          npm --prefix frontend run build
           npm --prefix backend run test:admin-session-security
           npm --prefix backend run test:backend-commonjs-acyclicity
           node .github/scripts/audit-production-dependencies.cjs services/saas
@@ -55,12 +59,17 @@ jobs:
         env:
           SAAS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/saas_test_ci?replicaSet=rs0
         run: npm --prefix services/saas run test:integration
+      - name: Probar Productos e inventario por negocio con MongoDB real
+        env:
+          SAAS_CATALOG_TEST_MONGO_URI: mongodb://127.0.0.1:27017/saas_catalog_test_ci?replicaSet=rs0
+        run: npm --prefix backend run test:saas-catalog-integration
       - name: Verificar que los dos contenedores incluyen el gateway y el contrato compartido
         run: |
           docker build --file deploy/saas.Dockerfile --tag tienda-saas-ci .
           docker run --rm --entrypoint node tienda-saas-ci -e "require('./src/app'); require('./src/models'); require('./scripts/indexes')"
           docker build --file deploy/backend.Dockerfile --tag tienda-commerce-saas-ci .
           docker run --rm --entrypoint node tienda-commerce-saas-ci -e "require('./saas/createSaasGateway').createSaasGateway({config:{enabled:false}})"
+          docker run --rm --env SAAS_ENABLED=true --env SAAS_CATALOG_ENABLED=true --entrypoint node tienda-commerce-saas-ci -e "require('./saas/catalog/createCatalogRouter').createCatalogRouter(); require('./scripts/manageTenantCatalogIndexes')"
       - name: Detener la base desechable
         if: always()
         run: docker rm --force saas-mongo || true

@@ -16,7 +16,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import api from '../../../lib/api';
+import { useCatalogApi } from '../../tenancy/TenantCatalogProvider';
 
 const RESERVATION_STATUS_FILTERS = [
   { value: 'all', label: 'Todas' },
@@ -367,6 +367,7 @@ function getReservationDateLabel(reservation) {
 }
 
 export default function InventoryReservationsPanel() {
+  const api = useCatalogApi();
   const [open, setOpen] = useState(false);
   const [reservations, setReservations] = useState([]);
   const [summary, setSummary] = useState({});

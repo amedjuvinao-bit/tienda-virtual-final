@@ -308,6 +308,9 @@ const InventoryStockSchema = new mongoose.Schema(
  * Índices
  * ============================ */
 
+const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
+installTenantScope(InventoryStockSchema, { modelName: 'InventoryStock' });
+
 InventoryStockSchema.index(
   {
     branch: 1,
@@ -477,6 +480,8 @@ InventoryStockSchema.statics.buildVariantSnapshot = function buildVariantSnapsho
     barcode: cleanText(variant.barcode),
   };
 };
+
+finalizeTenantIndexes(InventoryStockSchema);
 
 module.exports =
   mongoose.models.InventoryStock ||

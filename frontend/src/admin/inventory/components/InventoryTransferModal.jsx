@@ -14,7 +14,7 @@ import {
   Save,
   X,
 } from 'lucide-react';
-import api from '../../../lib/api';
+import { useCatalogApi, useCatalogPermission } from '../../tenancy/TenantCatalogProvider';
 
 const INITIAL_FORM = {
   sourceStockId: '',
@@ -408,6 +408,8 @@ export default function InventoryTransferModal({
   initialSuggestion = null,
   onSaved,
 }) {
+  const api = useCatalogApi();
+  const canTransfer = useCatalogPermission('inventory:transfer');
   const [form, setForm] = useState(INITIAL_FORM);
   const [branches, setBranches] = useState([]);
   const [referenceLoading, setReferenceLoading] = useState(false);
@@ -552,6 +554,7 @@ export default function InventoryTransferModal({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!canTransfer) return setError('No tienes permiso para realizar este movimiento en este negocio.');
 
     setError('');
     setSuccess('');
@@ -659,6 +662,7 @@ export default function InventoryTransferModal({
   };
 
   const canSubmit =
+    canTransfer &&
     !saving &&
     !referenceLoading &&
     Boolean(selectedSourceStock) &&

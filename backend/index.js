@@ -51,6 +51,10 @@ const mongooseIndexPolicy = applyMongooseIndexPolicy(mongoose, {
   nodeEnv: env.nodeEnv,
 });
 const saasGateway = require('./saas/createSaasGateway').createSaasGateway();
+if (saasGateway.catalogEnabled) {
+  mongoose.set('autoIndex', false);
+  mongoose.set('autoCreate', false);
+}
 
 function tryRequire(relPath) {
   let resolvedPath;
@@ -468,10 +472,11 @@ function startSelectionRetentionJob() {
 
 mongoose
   .connect(env.mongoUri, {
-    autoIndex: mongooseIndexPolicy.autoIndex && !backupMaintenance.isActive(),
+    autoIndex: !saasGateway.catalogEnabled && mongooseIndexPolicy.autoIndex && !backupMaintenance.isActive(),
   })
   .then(async () => {
     await assertStoreInstallationReady(mongoose.connection);
+    if (saasGateway.catalogEnabled) await require('./saas/catalog/catalogIndexes').assertCatalogReady();
     console.log('MongoDB conectado');
     httpServer = await listenHttpServer(app, PORT);
     shutdownLifecycle = createGracefulShutdown({

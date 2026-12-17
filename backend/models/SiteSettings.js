@@ -758,6 +758,11 @@ const SiteSettingsSchema = new Schema(
   { timestamps: true, collection: "site_settings" }
 );
 
+const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
+installTenantScope(SiteSettingsSchema, { modelName: 'SiteSettings' });
+
+finalizeTenantIndexes(SiteSettingsSchema, { singleton: true });
+
 module.exports =
   mongoose.models.SiteSettings ||
   mongoose.model("SiteSettings", SiteSettingsSchema);

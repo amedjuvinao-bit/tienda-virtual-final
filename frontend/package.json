@@ -80,7 +80,8 @@
     "test:service-pages": "vitest run src/components/service-pages src/pages/OrderReturnsPage.test.jsx src/pages/SearchResults.test.jsx src/admin/pages/ServicePageEditors.test.jsx src/admin/pages/workspace/publicPageCoverage.test.js",
     "test:store-installation": "vitest run src/lib/cleanStore.test.jsx src/lib/storefrontSectionVisibility.test.js src/components/Header.test.jsx src/components/StorefrontFooter.test.jsx",
     "test:store-setup": "vitest run src/admin/setup src/components/StorePreparationBoundary.test.jsx",
-    "test:e2e:store-setup": "node e2e/storeSetup.e2e.js"
+    "test:e2e:store-setup": "node e2e/storeSetup.e2e.js",
+    "test:tenant-catalog": "vitest run src/admin/tenancy"
   },
   "dependencies": {
     "axios": "^1.20.0",

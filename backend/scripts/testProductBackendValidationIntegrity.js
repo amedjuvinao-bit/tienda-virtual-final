@@ -223,11 +223,16 @@ async function main() {
       [
         { field: 'variants.0.color', code: 'CANONICAL_VALUE_REQUIRED' },
         { field: 'variants.0.attributes.2.value', code: 'CANONICAL_VALUE_REQUIRED' },
-        { field: 'variants.0.variantKey', code: 'VARIANT_KEY_MISMATCH' },
         { field: 'variants.1.color', code: 'CANONICAL_VALUE_REQUIRED' },
         { field: 'variants.1.attributes.2.value', code: 'CANONICAL_VALUE_REQUIRED' },
-        { field: 'variants.1.variantKey', code: 'VARIANT_KEY_MISMATCH' },
       ]
+    );
+  });
+
+  await check('rechaza una clave de variante que contradice sus atributos', async () => {
+    await expectValidationError(
+      variantProduct({ variants: [{ variantKey: '5__royalblue', size: '4', color: 'royalblue', initialStock: 1 }] }),
+      'VARIANT_KEY_MISMATCH'
     );
   });
 
