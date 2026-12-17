@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import api from '../../../../../lib/api';
+import { useOrdersApi } from '../../../../tenancy/useOrdersApi';
 
 export default function useOrderDetailManagement({
   open,
@@ -11,6 +11,7 @@ export default function useOrderDetailManagement({
   fetchTimeline,
   showToast,
 }) {
+  const api = useOrdersApi();
   const normalizedOrderId = String(order?._id || '');
   const orderIdRef = useRef(normalizedOrderId);
   const openRef = useRef(open);

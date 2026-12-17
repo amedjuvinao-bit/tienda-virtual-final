@@ -19,7 +19,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import useAdminPermissions from './security/useAdminPermissions';
-import cartAdminApi from './cartAdminApi';
+import { TenantOrdersProvider } from './tenancy/TenantCatalogProvider';
+import { useCartAdminApi, useOrdersWorkspace } from './tenancy/useOrdersApi';
 import './CarritosAdmin.css';
 
 const EMPTY_FILTERS = Object.freeze({
@@ -156,12 +157,19 @@ function downloadCsv(blob) {
   URL.revokeObjectURL(url);
 }
 
-export default function CarritosAdmin() {
+export default function CarritosAdmin({ tenantId } = {}) {
+  return <TenantOrdersProvider tenantId={tenantId}><CartsWorkspace /></TenantOrdersProvider>;
+}
+
+function CartsWorkspace() {
+  const cartAdminApi = useCartAdminApi();
+  const tenantScope = useOrdersWorkspace();
   const { isAuthenticated, adminToken, authLoading } = useAuth();
   const { can } = useAdminPermissions();
   const hasSession = !authLoading && isAuthenticated && Boolean(adminToken);
   const canExport = can('carts:export');
   const canRecover = can('carts:recover');
+  const canCommunicate = canRecover && !tenantScope;
   const canDelete = can('carts:delete');
 
   const [search, setSearch] = useState('');
@@ -344,7 +352,7 @@ export default function CarritosAdmin() {
   };
 
   const generateLink = async () => {
-    if (!canRecover || !detail) return;
+    if (!canCommunicate || !detail) return;
     setBusy(true);
     try {
       const response = await cartAdminApi.generateRecoveryLink(detail.sessionId, 2880);
@@ -370,7 +378,7 @@ export default function CarritosAdmin() {
   };
 
   const sendRecoveryEmail = async () => {
-    if (!canRecover || !detail?.recovery?.emailAvailable) return;
+    if (!canCommunicate || !detail?.recovery?.emailAvailable) return;
     if (!window.confirm(`¿Enviar recuperacion a ${detail.userEmail}?`)) return;
     const idempotencyKey = globalThis.crypto?.randomUUID?.() ||
       `cart-recovery-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -580,7 +588,7 @@ export default function CarritosAdmin() {
           <section className="cart-admin-detail-section"><h3>Cliente y actividad</h3><dl><div><dt>Nombre</dt><dd>{detail.userName || 'Invitado'}</dd></div><div><dt>Correo</dt><dd>{detail.userEmail || 'No disponible'}</dd></div><div><dt>Actividad del cliente</dt><dd>{formatDate(detail.activityAt)} · {elapsed(detail.activityAt)}</dd></div><div><dt>Actividad administrativa</dt><dd>{formatDate(detail.lastAdminActivityAt)}</dd></div>{detail.relatedOrder && <div><dt>Orden convertida</dt><dd>{detail.relatedOrder.orderNumber} · {detail.relatedOrder.status}</dd></div>}</dl></section>
           <section className="cart-admin-detail-section"><h3>Productos y alertas</h3><div className="cart-admin-products">{(detail.items || []).map((item, index) => <article key={`${item.stored.productId}-${item.stored.variantKey}`}><img src={item.current.image || item.stored.image || '/placeholder.png'} alt="" /><div className="cart-admin-product-info"><strong>{item.current.title || item.stored.title || 'Producto no disponible'}</strong><span>{item.current.variantLabel || item.stored.variantLabel || 'Presentacion general'}</span><span>Clave: {item.current.variantKey || item.stored.variantKey || 'default__default'}</span><span>SKU: {item.current.sku || 'Sin SKU'} · Disponible: {item.current.availableStock ?? 'No controlado'}</span><span>Registrado {money(item.stored.price)} · Actual {money(item.current.price)}</span>{item.alerts?.map((alert) => <b key={alert.code} className="cart-admin-alert">{alert.message}</b>)}</div><div className="cart-admin-quantity"><button type="button" disabled={!canDelete || busy} onClick={() => changeQuantity(index, item.stored.qty - 1)}>-</button><span>{item.stored.qty}</span><button type="button" disabled={!canDelete || busy} onClick={() => changeQuantity(index, item.stored.qty + 1)}>+</button><button type="button" disabled={!canDelete || busy} onClick={() => changeQuantity(index, 0)}>Eliminar</button></div></article>)}</div></section>
           <section className="cart-admin-detail-section"><h3>Etiquetas y notas internas</h3><label>Etiquetas separadas por coma<input value={tagsText} onChange={(event) => setTagsText(event.target.value)} disabled={!canRecover} /></label><button type="button" className="cart-admin-button secondary" disabled={!canRecover || busy} onClick={saveTags}>Guardar etiquetas</button><label>Nueva nota<textarea value={note} onChange={(event) => setNote(event.target.value)} rows="3" disabled={!canRecover} /></label><button type="button" className="cart-admin-button secondary" disabled={!canRecover || !note.trim() || busy} onClick={saveNote}>Registrar nota</button><div className="cart-admin-history">{(detail.adminNotes || []).map((entry) => <article key={entry._id || entry.createdAt}><strong>{entry.authorName || 'Administrador'}</strong><span>{formatDate(entry.createdAt)}</span><p>{entry.text}</p></article>)}</div></section>
-          <section className="cart-admin-detail-section"><h3>Recuperacion comercial</h3><p>Destinatario: {detail.userEmail || 'Sin correo valido'} · Asunto: Completa tu compra</p><div className="cart-admin-recovery-actions"><button type="button" className="cart-admin-button" disabled={!canRecover || detail.lifecycle !== 'recoverable' || busy} onClick={generateLink}>Generar enlace seguro</button><button type="button" className="cart-admin-button secondary" disabled={!recoveryLink?.link} onClick={copyRecoveryLink}>Copiar enlace</button><button type="button" className="cart-admin-button secondary" disabled={!canRecover || !detail.recovery?.emailAvailable || detail.lifecycle !== 'recoverable' || busy} onClick={sendRecoveryEmail}>Enviar correo</button></div>{!detail.userEmail && <p className="cart-admin-help">El carrito no tiene un correo valido.</p>}{detail.userEmail && !detail.recovery?.emailAvailable && <p className="cart-admin-help">{detail.recovery?.emailUnavailableReason}</p>}{recoveryLink && <p className="cart-admin-help">Enlace listo. Expira: {formatDate(recoveryLink.expiresAt)}.</p>}<div className="cart-admin-history">{(detail.recovery?.attempts || []).slice().reverse().map((entry) => <article key={entry._id || entry.createdAt}><strong>{entry.channel} · {entry.result}</strong><span>{formatDate(entry.createdAt)}</span><p>{entry.subject || entry.detail || 'Seguimiento registrado'}</p></article>)}</div></section>
+          <section className="cart-admin-detail-section"><h3>Recuperacion comercial</h3><p>Destinatario: {detail.userEmail || 'Sin correo valido'} · Asunto: Completa tu compra</p><div className="cart-admin-recovery-actions"><button type="button" className="cart-admin-button" disabled={!canCommunicate || detail.lifecycle !== 'recoverable' || busy} onClick={generateLink}>Generar enlace seguro</button><button type="button" className="cart-admin-button secondary" disabled={!recoveryLink?.link} onClick={copyRecoveryLink}>Copiar enlace</button><button type="button" className="cart-admin-button secondary" disabled={!canCommunicate || !detail.recovery?.emailAvailable || detail.lifecycle !== 'recoverable' || busy} onClick={sendRecoveryEmail}>Enviar correo</button></div>{!detail.userEmail && <p className="cart-admin-help">El carrito no tiene un correo valido.</p>}{detail.userEmail && !detail.recovery?.emailAvailable && <p className="cart-admin-help">{detail.recovery?.emailUnavailableReason}</p>}{recoveryLink && <p className="cart-admin-help">Enlace listo. Expira: {formatDate(recoveryLink.expiresAt)}.</p>}<div className="cart-admin-history">{(detail.recovery?.attempts || []).slice().reverse().map((entry) => <article key={entry._id || entry.createdAt}><strong>{entry.channel} · {entry.result}</strong><span>{formatDate(entry.createdAt)}</span><p>{entry.subject || entry.detail || 'Seguimiento registrado'}</p></article>)}</div></section>
           {canDelete && <section className="cart-admin-detail-section danger"><h3>Acciones destructivas</h3><div><button type="button" disabled={busy} onClick={clearCart}>Vaciar carrito</button><button type="button" disabled={busy} onClick={deleteCart}>Eliminar carrito</button></div></section>}
         </div>}
       </aside></div>}

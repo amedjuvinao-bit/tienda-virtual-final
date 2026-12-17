@@ -237,6 +237,10 @@ OrderReturnPolicySchema.pre('validate', function normalizePolicy() {
   return;
 });
 
+const { installOrderScope, finalizeOrderIndexes } = require('../saas/orders/orderScope');
+installOrderScope(OrderReturnPolicySchema, 'OrderReturnPolicy');
+finalizeOrderIndexes(OrderReturnPolicySchema);
+
 module.exports =
   mongoose.models.OrderReturnPolicy ||
   mongoose.model('OrderReturnPolicy', OrderReturnPolicySchema);

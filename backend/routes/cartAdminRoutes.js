@@ -131,7 +131,9 @@ async function buildDetail(req, cart) {
         .select('orderNumber status payment.status total createdAt')
         .lean()
     : null;
-  const mail = await recoveryService(req).getMailAvailability();
+  const mail = req.tenantContext
+    ? { available: false, reason: 'El envío de correos de recuperación no está habilitado para este negocio.' }
+    : await recoveryService(req).getMailAvailability();
   return {
     ...plain,
     items,

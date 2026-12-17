@@ -189,6 +189,10 @@ CouponSchema.pre('validate', function normalizeCoupon() {
   }
 });
 
+const { installOrderScope, finalizeOrderIndexes } = require('../saas/orders/orderScope');
+installOrderScope(CouponSchema, 'Coupon');
+finalizeOrderIndexes(CouponSchema);
+
 module.exports = mongoose.models.Coupon || mongoose.model('Coupon', CouponSchema);
 module.exports.COUPON_TYPES = COUPON_TYPES;
 module.exports.COUPON_STATUS = COUPON_STATUS;

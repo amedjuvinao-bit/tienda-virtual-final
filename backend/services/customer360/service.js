@@ -62,10 +62,10 @@ async function resolveCustomer360Access(
     orders,
     payments: orders && payments,
     billing: orders && billing,
-    returns: orders,
-    shipping: orders,
+    returns: orders && !req?.tenantContext,
+    shipping: orders && !req?.tenantContext,
     carts,
-    storeCredit: orders,
+    storeCredit: orders && !req?.tenantContext,
     activity: orders || payments || billing || carts,
   };
 }

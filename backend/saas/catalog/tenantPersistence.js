@@ -80,24 +80,24 @@ function scopeUpdate(update, modelName, { upsert = false } = {}) {
   return result;
 }
 
-function scopePipeline(stages, prepend = true) {
+function scopePipeline(stages, prepend = true, lookups = []) {
   const { tenantId } = currentTenant();
   const forbidden = new Set(['$unionWith', '$graphLookup', '$out', '$merge', '$documents', '$search', '$searchMeta', '$geoNear', '$collStats', '$indexStats', '$currentOp', '$changeStream']);
   for (const stage of stages) {
     if (!stage || Object.keys(stage).length !== 1 || forbidden.has(Object.keys(stage)[0])) throw new TenantAccessError('TENANT_PIPELINE_UNSUPPORTED');
     if (stage.$lookup) {
-      // Only the catalog stock join is supported; both sides require ownership.
-      if (stage.$lookup.from !== 'inventorystocks' || !Array.isArray(stage.$lookup.pipeline) || stage.$lookup.localField || stage.$lookup.foreignField) throw new TenantAccessError('TENANT_LOOKUP_UNSUPPORTED');
-      scopePipeline(stage.$lookup.pipeline);
+      // Joins are explicitly allowed by the model; both sides require ownership.
+      if (!['inventorystocks', ...lookups].includes(stage.$lookup.from) || !Array.isArray(stage.$lookup.pipeline) || stage.$lookup.localField || stage.$lookup.foreignField) throw new TenantAccessError('TENANT_LOOKUP_UNSUPPORTED');
+      scopePipeline(stage.$lookup.pipeline, true, lookups);
     } else if (stage.$facet) {
-      for (const pipeline of Object.values(stage.$facet)) scopePipeline(pipeline, false);
+      for (const pipeline of Object.values(stage.$facet)) scopePipeline(pipeline, false, lookups);
     } else checkScopeFields(stage, tenantId);
   }
   if (prepend) stages.unshift({ $match: { tenantId } });
   return stages;
 }
 
-function installTenantScope(schema, { modelName }) {
+function installTenantScope(schema, { modelName, lookups = [] }) {
   if (!enabled) return;
   schema.add({ tenantId: { type: String, required: true, immutable: true, match: TENANT_ID } });
   schema.pre('validate', function () { scopeDocument(this, modelName); });
@@ -112,7 +112,7 @@ function installTenantScope(schema, { modelName }) {
   for (const method of ['estimatedDocumentCount', 'replaceOne', 'findOneAndReplace']) {
     schema.pre(method, function () { throw new TenantAccessError('TENANT_OPERATION_UNSUPPORTED'); });
   }
-  schema.pre('aggregate', function () { scopePipeline(this.pipeline()); });
+  schema.pre('aggregate', function () { scopePipeline(this.pipeline(), true, lookups); });
   schema.pre('insertMany', function (documents) { for (const doc of documents) scopeDocument(doc, modelName); });
   schema.pre('bulkWrite', function (operations) {
     currentTenant();

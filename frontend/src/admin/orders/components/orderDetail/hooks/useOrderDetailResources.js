@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import api from '../../../../../lib/api';
+import { useOrdersApi, useOrdersWorkspace } from '../../../../tenancy/useOrdersApi';
 
 const EMPTY_RETURNS = Object.freeze({
   orderId: '',
@@ -60,6 +60,8 @@ export default function useOrderDetailResources({
   onOrderUpdated,
   showToast,
 }) {
+  const api = useOrdersApi();
+  const tenantScope = useOrdersWorkspace();
   const normalizedOrderId = String(orderId || '');
   const openRef = useRef(open);
   const orderIdRef = useRef(normalizedOrderId);
@@ -130,7 +132,7 @@ export default function useOrderDetailResources({
         setTimelineMoreLoading(false);
       }
     }
-  }, [isCurrent]);
+  }, [api, isCurrent, tenantScope]);
 
   const fetchNotes = useCallback(async (requestedOrderId, options = {}) => {
     const targetOrderId = String(requestedOrderId || orderIdRef.current || '');
@@ -174,11 +176,12 @@ export default function useOrderDetailResources({
         setNotesMoreLoading(false);
       }
     }
-  }, [isCurrent]);
+  }, [api, isCurrent, tenantScope]);
 
   const fetchRefunds = useCallback(async (requestedOrderId) => {
     const targetOrderId = String(requestedOrderId || orderIdRef.current || '');
     if (!targetOrderId || !openRef.current) return [];
+    if (tenantScope) return [];
     const requestId = ++requestRef.current.refunds;
     setRefundsLoading(true);
 
@@ -199,11 +202,12 @@ export default function useOrderDetailResources({
         setRefundsLoading(false);
       }
     }
-  }, [isCurrent]);
+  }, [api, isCurrent, tenantScope]);
 
   const fetchReturns = useCallback(async (requestedOrderId) => {
     const targetOrderId = String(requestedOrderId || orderIdRef.current || '');
     if (!targetOrderId || !openRef.current) return EMPTY_RETURNS;
+    if (tenantScope) return EMPTY_RETURNS;
     const requestId = ++requestRef.current.returns;
     setReturnsLoading(true);
 
@@ -230,7 +234,7 @@ export default function useOrderDetailResources({
         setReturnsLoading(false);
       }
     }
-  }, [isCurrent]);
+  }, [api, isCurrent, tenantScope]);
 
   const synchronizeAfterMutation = useCallback((
     updatedOrder = null,

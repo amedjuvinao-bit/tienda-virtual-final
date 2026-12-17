@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import api from '../../../../../lib/api';
+import { useOrdersApi } from '../../../../tenancy/useOrdersApi';
 import {
   canConfirmManualPaymentForOrder,
   createManualPaymentForm,
@@ -20,6 +20,7 @@ export default function useOrderManualPaymentConfirmation({
   fetchTimeline,
   showToast,
 }) {
+  const api = useOrdersApi();
   const orderId = String(order?._id || '');
   const expectedAmount = Number(order?.payment?.amount || 0);
   const expectedCurrency = String(order?.payment?.currency || '').toUpperCase();

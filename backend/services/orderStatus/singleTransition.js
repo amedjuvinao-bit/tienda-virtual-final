@@ -130,6 +130,7 @@ async function transitionOrderStatus(
         );
       }
 
+      require('../../saas/orders/orderScope').assertOrderStatusReady(order, targetStatus);
       const validation = validateOrderStatusTransition(order, targetStatus);
       const reconciliationRequired =
         validation.unchanged &&

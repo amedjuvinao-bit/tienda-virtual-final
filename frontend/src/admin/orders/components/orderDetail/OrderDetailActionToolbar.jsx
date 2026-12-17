@@ -1,3 +1,4 @@
+import { useOrdersWorkspace } from '../../../tenancy/useOrdersApi';
 import { ORDER_DETAIL_THEME } from './orderDetailTheme';
 import {
   OrderStatusActionCard,
@@ -31,6 +32,7 @@ export default function OrderDetailActionToolbar({
   loadingAux = false,
   onRefreshTimeline,
 }) {
+  const tenantScope = useOrdersWorkspace();
   const model = buildOrderActionToolbarModel({
     archived,
     onPrepareWhatsApp,
@@ -76,7 +78,7 @@ export default function OrderDetailActionToolbar({
             setStatusLocal={setStatusLocal}
             statusBlocked={model.statusBlocked}
             statusLocal={statusLocal}
-            statusOptions={model.statusOptions}
+            statusOptions={tenantScope ? model.statusOptions.filter(option => ['pending', 'processing', 'cancelled', 'failed'].includes(option.code)) : model.statusOptions}
           />
         ) : null}
 

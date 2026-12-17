@@ -1,5 +1,6 @@
 // frontend/src/admin/orders/components/orderDetail/OrderDetailProfessionalView.jsx
 
+import { useOrdersWorkspace } from '../../../tenancy/useOrdersApi';
 import { useEffect, useState } from 'react';
 import { ORDER_DETAIL_THEME } from './orderDetailTheme';
 import OrderDetailHeader from './OrderDetailHeader';
@@ -103,9 +104,11 @@ export default function OrderDetailProfessionalView({
   onSaveCustomerData,
   savingCustomerData = false,
 }) {
+  const tenantScope = useOrdersWorkspace();
+  const availableTab = tab => tenantScope && ['returns', 'claims', 'payment'].includes(tab) ? 'summary' : tab;
   const auth = useAuth();
-  const canViewClaims = ['owner', 'admin'].includes(getAdminUserRole(auth?.adminUser || auth?.currentAdminUser));
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const canViewClaims = !tenantScope && ['owner', 'admin'].includes(getAdminUserRole(auth?.adminUser || auth?.currentAdminUser));
+  const [activeTab, setActiveTab] = useState(availableTab(initialTab));
   const [managementOpen, setManagementOpen] = useState(false);
   const canLeaveClaims = () => activeTab !== 'claims' || document.documentElement.dataset.pageDraftDirty !== 'true' || window.confirm('Tienes una respuesta sin guardar. ¿Quieres descartarla?');
   const hasManagementActions = [
@@ -118,7 +121,7 @@ export default function OrderDetailProfessionalView({
   ].some((handler) => typeof handler === 'function');
 
   useEffect(() => {
-    setActiveTab(initialTab);
+    setActiveTab(availableTab(initialTab));
     setManagementOpen(false);
   }, [order?._id, initialTab, initialRecord]);
 
@@ -128,7 +131,7 @@ export default function OrderDetailProfessionalView({
       order={order}
       statusLocal={statusLocal}
       setStatusLocal={setStatusLocal}
-      onSaveStatus={onSaveStatus}
+      onSaveStatus={!tenantScope || (order?.source === 'manual' && ['pending_manual', 'cancelled', 'failed'].includes(order?.payment?.status)) ? onSaveStatus : null}
       disabled={statusSaving}
       tagsStr={tagsStr}
       setTagsStr={setTagsStr}
@@ -158,7 +161,7 @@ export default function OrderDetailProfessionalView({
     ...(canViewClaims ? [{ id: 'claims', label: 'Peticiones y reclamos', icon: OrderDetailIcons.History }] : []),
     { id: 'payment', label: 'Pago y factura', icon: OrderDetailIcons.WalletCards },
     { id: 'customer', label: 'Cliente e historial', icon: OrderDetailIcons.User },
-  ];
+  ].filter(tab => !tenantScope || !['returns', 'payment', 'claims'].includes(tab.id));
 
   const tabContent = {
     claims: canViewClaims ? <ConsumerCasesPanel key={order?._id} order={order}/> : null,
@@ -168,7 +171,7 @@ export default function OrderDetailProfessionalView({
         refunds={refunds}
         onNavigate={(tabId) => {
           setManagementOpen(false);
-          setActiveTab(tabId);
+          setActiveTab(availableTab(tabId));
         }}
       />
     ),
@@ -176,17 +179,17 @@ export default function OrderDetailProfessionalView({
     operation: (
       <>
         <OrderDetailInventoryAllocations order={order} />
-        <OrderDetailLogisticsPanel
+        {!tenantScope && <OrderDetailLogisticsPanel
           order={order}
           canManage={canUpdateFulfillment}
           onRefreshTimeline={onRefreshTimeline}
           onCustomerStageConfirmed={onCustomerStageConfirmed}
           onOrderUpdated={onOrderUpdated}
-        />
-        <OrderDetailFulfillmentPanel
+        />}
+        {!tenantScope && <OrderDetailFulfillmentPanel
           order={order}
           canUpdate={canUpdateFulfillment}
-        />
+        />}
       </>
     ),
     returns: (
@@ -259,7 +262,7 @@ export default function OrderDetailProfessionalView({
   const handleTabChange = (tabId) => {
     if (tabId !== activeTab && !canLeaveClaims()) return;
     setManagementOpen(false);
-    setActiveTab(tabId);
+    setActiveTab(availableTab(tabId));
   };
 
   return (

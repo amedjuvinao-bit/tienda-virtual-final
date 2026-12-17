@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import api from '../../../lib/api';
+import { useOrdersApi } from '../../tenancy/useOrdersApi';
 
 const inflightOrderQueries = new Map();
+const apiIds = new WeakMap();
+let nextApiId = 0;
 
 function stableParamsKey(params = {}) {
   return JSON.stringify(
@@ -70,8 +72,9 @@ export function buildOrdersAdminRequestParams(params = {}, cursor = '') {
   return { cursorMode: true, params: cursorParams };
 }
 
-function acquireOrdersRequest(params) {
-  const key = stableParamsKey(params);
+function acquireOrdersRequest(params, api) {
+  if (!apiIds.has(api)) apiIds.set(api, ++nextApiId);
+  const key = `${apiIds.get(api)}:${stableParamsKey(params)}`;
   let entry = inflightOrderQueries.get(key);
 
   if (!entry) {
@@ -139,6 +142,8 @@ export default function useOrdersAdminQuery({
   canView,
   params,
 }) {
+  const api = useOrdersApi();
+  const [reloadToken, setReloadToken] = useState(0);
   const [data, setData] = useState([]);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -217,7 +222,7 @@ export default function useOrdersAdminQuery({
     const request = acquireOrdersRequest({
       ...requestParams,
       includeSummary: includeSummary ? 1 : 0,
-    });
+    }, api);
 
     request.promise
       .then((response) => {
@@ -264,6 +269,7 @@ export default function useOrdersAdminQuery({
 
     return request.release;
   }, [
+    api, reloadToken,
     authLoading,
     hasSession,
     canView,
@@ -329,6 +335,7 @@ export default function useOrdersAdminQuery({
   };
 
   return {
+    reload: () => { completedSummaryKey.current = ''; setReloadToken(value => value + 1); },
     canGoNext,
     canGoPrevious,
     cursorMode,

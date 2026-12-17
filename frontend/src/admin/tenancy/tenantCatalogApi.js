@@ -16,6 +16,13 @@ export function createTenantCustomersApi(tenantId, transport) {
   ]);
 }
 
+
+export function createTenantOrdersApi(tenantId, transport) {
+  return createTenantWorkspaceApi(tenantId, transport, 'orders', [
+    ['/api/cart/admin', '/carts'], ['/api/orders', '/records'], ['/api/admin/branches', '/branches'], ['/api/geo', '/geo'],
+  ]);
+}
+
 function createTenantWorkspaceApi(tenantId, transport, namespace, routes) {
   if (!TENANT_ID.test(tenantId || '')) throw new Error('Elige un negocio válido.');
   const root = `/api/saas/tenants/${tenantId}/${namespace}`;
@@ -56,6 +63,7 @@ function createTenantWorkspaceApi(tenantId, transport, namespace, routes) {
     patch: (url, data, options) => request('patch', url, data, options),
     getContext: () => request('get', '/context', undefined, {}, true),
     initialize: () => request('post', '/initialize', {}, {}, true),
+    expireReservations: () => request('post', '/reservations/expire', {}, {}, true),
     async upload(file, options) {
       const form = new FormData(); form.append('image', file);
       const response = await client.post('/api/uploads', form, { ...options, headers: { ...options?.headers, 'Content-Type': undefined } });

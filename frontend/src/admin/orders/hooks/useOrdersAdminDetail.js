@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import api from '../../../lib/api';
+import { useOrdersApi } from '../../tenancy/useOrdersApi';
 
 export default function useOrdersAdminDetail({
   canArchive,
@@ -11,6 +11,7 @@ export default function useOrdersAdminDetail({
   requireSessionAndPermission,
   setData,
 }) {
+  const api = useOrdersApi();
   const [showDetail, setShowDetail] = useState(false);
   const [orderSelected, setOrderSelected] = useState(null);
   const [savingId, setSavingId] = useState(null);

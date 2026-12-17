@@ -78,6 +78,10 @@ COUPON_REDEMPTION_INDEX_DEFINITIONS.forEach(({ key, options }) => {
   CouponRedemptionSchema.index({ ...key }, { ...options });
 });
 
+const { installOrderScope, finalizeOrderIndexes } = require('../saas/orders/orderScope');
+installOrderScope(CouponRedemptionSchema, 'CouponRedemption');
+finalizeOrderIndexes(CouponRedemptionSchema);
+
 module.exports =
   mongoose.models.CouponRedemption ||
   mongoose.model('CouponRedemption', CouponRedemptionSchema);

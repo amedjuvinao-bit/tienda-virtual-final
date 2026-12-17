@@ -2,6 +2,9 @@
 import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
+import TenantReservationMaintenanceButton from './tenancy/TenantReservationMaintenanceButton';
+import { TenantOrdersProvider } from './tenancy/TenantCatalogProvider';
+import { useOrdersWorkspace } from './tenancy/useOrdersApi';
 import { useAuth } from '../context/AuthContext';
 import OrdersActiveFilters from './orders/components/OrdersActiveFilters';
 import OrdersBulkActions from './orders/components/OrdersBulkActions';
@@ -33,7 +36,13 @@ import './orders/ordersAdmin.css';
 const OrderDetailModal = lazy(() => import('./orders/components/OrderDetailModal'));
 const ManualOrderModal = lazy(() => import('./orders/components/ManualOrderModal'));
 
-export default function OrdersAdmin() {
+export default function OrdersAdmin({ tenantId } = {}) {
+  return <TenantOrdersProvider tenantId={tenantId}><OrdersWorkspace /></TenantOrdersProvider>;
+}
+
+function OrdersWorkspace() {
+  const tenantScope = useOrdersWorkspace();
+  const statusOptions = tenantScope ? STATUS_OPTIONS.filter(option => ['pending', 'processing', 'cancelled', 'failed'].includes(option.code)) : STATUS_OPTIONS;
   const [searchParams] = useSearchParams();
   const { key: locationKey } = useLocation();
   const requestedOrderId = String(searchParams.get('openOrder') || '').trim();
@@ -205,7 +214,8 @@ export default function OrdersAdmin() {
       </OrdersFilters>
 
       <main className="orders-table-workspace">
-        {capabilities.canCreate && <div className="flex justify-end pb-3">
+        {capabilities.canCreate && <div className="flex justify-end gap-2 pb-3">
+          {tenantScope && capabilities.canUpdateStatus && <TenantReservationMaintenanceButton onCompleted={query.reload} onError={query.setErr} />}
           <button type="button" onClick={manualOrderDialog.show}
             className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">
             + Pedido pendiente de pago
@@ -235,7 +245,7 @@ export default function OrdersAdmin() {
           canExport={capabilities.canExport}
           busy={selection.bulkBusy}
           status={selection.bulkStatus}
-          statusOptions={STATUS_OPTIONS}
+          statusOptions={statusOptions}
           tags={selection.bulkTags}
           tagsMode={selection.bulkMode}
           onClearSelection={selection.clearSelection}

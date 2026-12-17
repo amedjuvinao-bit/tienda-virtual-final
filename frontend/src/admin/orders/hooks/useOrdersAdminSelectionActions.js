@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import api from '../../../lib/api';
+import { useOrdersApi } from '../../tenancy/useOrdersApi';
 import { parseTagsInput } from '../ordersAdminModel';
 
 function downloadCsv(data, filename) {
@@ -24,6 +24,7 @@ export default function useOrdersAdminSelectionActions({
   selectionEnabled,
   setData,
 }) {
+  const api = useOrdersApi();
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkStatus, setBulkStatus] = useState('processing');

@@ -16,6 +16,7 @@ const {
 const { requiredUserWritePermissions } = require('./adminUserWritePolicy');
 
 const ADMIN_ROUTE_PERMISSION_RULES = [
+  { method: 'POST', path: '/api/saas/tenants/:tenantId/orders/reservations/expire', permission: 'orders:status', audit: true, description: 'Liberar las reservas vencidas del negocio autorizado.' },
   { method: 'GET', path: '/api/admin/tiktok-settings/feed', permission: 'appearance:view', description: 'Consultar publicaciones desde Apariencia.' },
   { method: 'POST', path: '/api/admin/tiktok-settings/refresh-feed', permission: 'appearance:view', description: 'Actualizar publicaciones desde Apariencia.' },
   { method: 'GET', path: '/api/tiktok/admin/feed', permission: 'appearance:view', description: 'Consultar publicaciones para la selección de Apariencia.' },

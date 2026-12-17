@@ -25,6 +25,8 @@ services:
         value: 'false'
       - key: SAAS_CUSTOMERS_ENABLED
         value: 'false'
+      - key: SAAS_ORDERS_ENABLED
+        value: 'false'
       - key: BACKUP_DIRECTORY
         # Temporary working directory, without a persistent disk on Free.
         value: /var/data/backups

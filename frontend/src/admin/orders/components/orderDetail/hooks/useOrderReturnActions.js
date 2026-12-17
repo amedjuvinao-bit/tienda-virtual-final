@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import api from '../../../../../lib/api';
+import { useOrdersApi } from '../../../../tenancy/useOrdersApi';
 import { createRmaCreationIdempotency } from '../../../../../utils/rmaCreationIdempotency';
 import { runOrderReturnShippingOperation } from '../../../orderReturnShippingApi';
 
@@ -18,6 +18,7 @@ export default function useOrderReturnActions({
   fetchReturns,
   showToast,
 }) {
+  const api = useOrdersApi();
   const normalizedOrderId = String(orderId || '');
   const orderIdRef = useRef(normalizedOrderId);
   const createAttemptRef = useRef(null);

@@ -27,6 +27,10 @@ const OrderEventSchema = new mongoose.Schema(
   OrderEventSchema.index(key, options);
 }
 
+const { installOrderScope, finalizeOrderIndexes } = require('../saas/orders/orderScope');
+installOrderScope(OrderEventSchema, 'OrderEvent');
+finalizeOrderIndexes(OrderEventSchema);
+
 module.exports =
   mongoose.models.OrderEvent ||
   mongoose.model('OrderEvent', OrderEventSchema, 'order_events');

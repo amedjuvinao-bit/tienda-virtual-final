@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import api from '../../../lib/api';
+import { useOrdersApi, useOrdersWorkspace } from '../../tenancy/useOrdersApi';
 import './manualOrderModal.css';
 
 const initialCustomer = {
@@ -25,6 +25,7 @@ function money(value) {
 }
 
 export default function ManualOrderModal({ open, onClose, onCreated }) {
+  const api = useOrdersApi();
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState('');
   const [products, setProducts] = useState([]);
