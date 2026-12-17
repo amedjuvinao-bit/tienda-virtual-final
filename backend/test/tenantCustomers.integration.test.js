@@ -47,8 +47,8 @@ test('Clientes, seguimientos y consentimientos separados por negocio', { skip: !
   await applyCatalogIndexes();
   assert.equal((await catalogIndexPlan()).ready, true);
 
-  async function identity(username) {
-    const user = new AdminUser({ username, email: `${username}@example.test`, role: 'owner', active: true, status: 'active', emailVerified: true });
+  async function identity(username, role = 'owner') {
+    const user = new AdminUser({ username, email: `${username}@example.test`, role, active: true, status: 'active', emailVerified: true });
     await user.setPassword(`Pass-${randomUUID()}-9!`, { mustChangePassword: false }); await user.save();
     let token;
     await startAdminSession({ req: { headers: { 'user-agent': 'Tenant catalog test' }, ip: '127.0.0.1' },
@@ -57,7 +57,7 @@ test('Clientes, seguimientos y consentimientos separados por negocio', { skip: !
       adminUserId: user._id, username, tokenVersion: user.tokenVersion });
     return { id: String(user._id), token };
   }
-  const actorA = await identity('catalog-owner-a'), actorB = await identity('catalog-owner-b'), member = await identity('catalog-member');
+  const actorA = await identity('catalog-owner-a', 'manager'), actorB = await identity('catalog-owner-b'), member = await identity('catalog-member');
   const tenantA = (await registry.registerTenant(actorA.id, { name: 'Negocio A', slug: 'catalog-a' })).tenant;
   const tenantB = (await registry.registerTenant(actorB.id, { name: 'Negocio B', slug: 'catalog-b' })).tenant;
   await registryModels.Membership.create({ tenantId: tenantA.id, userId: member.id, role: 'member' });
@@ -97,6 +97,7 @@ test('Clientes, seguimientos y consentimientos separados por negocio', { skip: !
     assert.notEqual(mainA, mainB);
     const directory = expectStatus(await request(actorA, tenantA, '/follow-ups/meta/assignees'), 200);
     assert(!JSON.stringify(directory).includes(actorB.id));
+    assert.equal(directory.assignees.find(row => row.id === actorA.id)?.role, 'owner');
     const memberDirectory = expectStatus(await request(member, tenantA, '/follow-ups/meta/assignees'), 200);
     assert(!JSON.stringify(memberDirectory).includes(actorB.id));
     const self = memberDirectory.assignees.find(row => row.id === member.id);

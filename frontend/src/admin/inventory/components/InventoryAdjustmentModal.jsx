@@ -479,8 +479,15 @@ function buildMergedProducts(products = [], stockRows = []) {
 
 function buildMergedBranches(branches = [], stockRows = []) {
   const branchMap = new Map();
+  const referenceIds = new Set(branches.map(getBranchId));
+  const policyBranches = [
+    ...branches,
+    ...stockRows.filter((row) => !referenceIds.has(getBranchId(row)))
+      .map((row) => typeof row.branch === 'object' ? row.branch : row.branchSnapshot)
+      .filter(Boolean),
+  ];
   const unavailableIds = new Set(
-    branches
+    policyBranches
       .filter((branch) =>
         branch?.active === false ||
         (branch?.status && branch.status !== 'active') ||

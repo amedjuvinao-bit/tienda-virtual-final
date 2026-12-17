@@ -48,3 +48,12 @@ it('excluye la sede deshabilitada como origen y destino de un traslado', async (
   await waitFor(() => expect(screen.getByRole('option', { name: 'Bodega habilitada' })).toBeInTheDocument());
   expect(screen.queryByRole('option', { name: /Bodega deshabilitada/ })).not.toBeInTheDocument();
 });
+
+it('respeta la restricción durante la carga y después usa la configuración actual de la sede', async () => {
+  let resolve;
+  api.get.mockImplementation(() => new Promise(done => { resolve = done; }));
+  render(<InventoryTransferModal open onClose={() => {}} stockRows={stockRows} />);
+  expect(screen.queryAllByRole('option', { name: /Bodega deshabilitada/ })).toHaveLength(0);
+  resolve({ data: { data: branches.map(branch => ({ ...branch, settings: { allowInventoryMovements: true } })) } });
+  await waitFor(() => expect(screen.getAllByRole('option', { name: /Bodega deshabilitada/ }).length).toBeGreaterThan(0));
+});

@@ -119,3 +119,9 @@ del backend, consentimiento y consulta de suscripciones, instalación real,
 autenticación, sesiones, propagación de permisos, aciclicidad CommonJS y
 compilación del frontend. La integración anterior de Productos e Inventario
 conserva sus 15 resultados aprobados.
+
+La selección de responsables utiliza la pertenencia SaaS también cuando el rol
+de la identidad global es distinto. Los formularios de inventario respetan las
+sedes deshabilitadas desde el primer render y adoptan la configuración actual
+al cargarla. La prueba Docker informa la línea de una comprobación fallida sin
+imprimir credenciales; mantiene sus verificaciones de respaldo y restauración.
