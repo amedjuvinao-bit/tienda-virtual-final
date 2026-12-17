@@ -170,7 +170,8 @@ páginas comerciales actuales. La vista previa mantiene `page-preview.html`.
 ## 5. Operación, respaldos y actualizaciones
 
 - Render comprueba `/healthz`. El endpoint consulta MongoDB con un plazo de dos
-  segundos y devuelve solamente `{ "ok": true/false }`. No muestra credenciales
+  segundos mediante una señal de cancelación por consulta, sin cambiar los
+  plazos del cliente comercial compartido. Devuelve solamente `{ "ok": true/false }`. No muestra credenciales
   ni diagnósticos internos. Una pausa por respaldo no provoca por sí sola el
   reinicio del proceso.
 - El cierre por SIGTERM deja hasta 25 segundos para terminar solicitudes y

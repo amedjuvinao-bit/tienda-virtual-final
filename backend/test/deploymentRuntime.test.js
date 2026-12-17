@@ -14,7 +14,9 @@ function response() {
   };
 }
 
-test('health comprueba MongoDB con un límite de tiempo y no permite caché', async () => {
+test('health comprueba MongoDB sin caché y cancela el temporizador al responder', async context => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  context.after(() => context.mock.timers.reset());
   const calls = [];
   const handler = createDeploymentHealth({ connection: {
     readyState: 1, db: { command: async (...args) => { calls.push(args); } },
@@ -24,7 +26,35 @@ test('health comprueba MongoDB con un límite de tiempo y no permite caché', as
   assert.equal(res.code, 200);
   assert.deepEqual(res.body, { ok: true });
   assert.equal(res.headers['Cache-Control'], 'no-store');
-  assert.deepEqual(calls, [[{ ping: 1 }, { timeoutMS: 2000 }]]);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0][0], { ping: 1 });
+  const signal = calls[0][1].signal;
+  assert.ok(signal instanceof AbortSignal);
+  context.mock.timers.tick(2000);
+  assert.equal(signal.aborted, false, 'Una consulta terminada no debe abortarse después');
+});
+
+test('health cancela un ping bloqueado a los dos segundos y devuelve 503', async context => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  context.after(() => context.mock.timers.reset());
+  let signal;
+  const res = response();
+  const result = createDeploymentHealth({ connection: { readyState: 1, db: {
+    command(_command, options) {
+      signal = options.signal;
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+    },
+  } } })({}, res);
+  context.mock.timers.tick(1999);
+  assert.equal(res.code, null);
+  context.mock.timers.tick(1);
+  await result;
+  assert.equal(signal.aborted, true);
+  assert.equal(res.code, 503);
+  assert.deepEqual(res.body, { ok: false });
+  assert.equal(res.headers['Cache-Control'], 'no-store');
 });
 
 test('health rechaza MongoDB desconectado y un proceso que se está cerrando', async () => {

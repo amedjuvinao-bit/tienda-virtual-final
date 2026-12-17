@@ -8,12 +8,18 @@ function createDeploymentHealth({ connection, isStopping = () => false }) {
     if (isStopping() || connection.readyState !== 1 || !connection.db) {
       return res.status(503).json({ ok: false });
     }
+    // timeoutMS is ignored by current MongoDB drivers. Cancel only this probe;
+    // do not shorten the shared client's timeouts for commercial operations.
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), 2000);
     try {
-      await connection.db.command({ ping: 1 }, { timeoutMS: 2000 });
+      await connection.db.command({ ping: 1 }, { signal: controller.signal });
       return res.status(200).json({ ok: true });
     } catch {
       // Never expose database addresses, credentials or driver diagnostics.
       return res.status(503).json({ ok: false });
+    } finally {
+      clearTimeout(deadline);
     }
   };
 }
