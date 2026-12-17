@@ -116,6 +116,7 @@ function hmac(value) {
 
 function eventHashPayload(event = {}) {
   return {
+    ...(event.tenantId ? { tenantId: event.tenantId } : {}),
     customer: String(event.customer || ''),
     customerCode: event.customerCode || '',
     eventType: event.eventType || '',
@@ -177,6 +178,7 @@ async function recordCustomerAuditEvent({
       .lean();
     const createdAt = new Date();
     const payload = {
+      ...(req?.tenantContext ? { tenantId: req.tenantContext.tenantId } : {}),
       customer: customerId,
       customerCode: cleanText(customer?.customerCode, 80).toUpperCase(),
       eventType,
@@ -223,9 +225,10 @@ function serializeAuditEvent(event = {}) {
   const raw = typeof event.toObject === 'function'
     ? event.toObject({ virtuals: true })
     : event;
-  const actor = raw.actorAdmin && typeof raw.actorAdmin === 'object'
+  const candidate = raw.actorAdmin && typeof raw.actorAdmin === 'object'
     ? raw.actorAdmin
     : null;
+  const actor = require('../saas/customers/customerScope').tenantCustomerAdmin(candidate);
   return {
     id: String(raw._id || raw.id || ''),
     eventType: raw.eventType || '',

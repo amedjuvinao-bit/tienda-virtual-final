@@ -239,6 +239,9 @@ const CustomerSchema = new mongoose.Schema(
   }
 );
 
+const { installCustomerScope, finalizeCustomerIndexes } = require('../saas/customers/customerScope');
+installCustomerScope(CustomerSchema, 'Customer');
+
 cloneDefinitions(CUSTOMER_INDEX_DEFINITIONS).forEach(({ key, options }) => {
   CustomerSchema.index(key, options);
 });
@@ -415,6 +418,8 @@ CustomerSchema.statics.buildGuestSnapshot = function buildGuestSnapshot() {
     department: '',
   };
 };
+
+finalizeCustomerIndexes(CustomerSchema);
 
 module.exports = mongoose.models.Customer || mongoose.model('Customer', CustomerSchema);
 module.exports.CUSTOMER_CRM_STAGES = CUSTOMER_CRM_STAGES;

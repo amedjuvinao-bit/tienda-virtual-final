@@ -9,13 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
-import {
-  anonymizeAdminCustomer,
-  exportAdminCustomerData,
-  getAdminCustomerAudit,
-  getAdminCustomerPrivacy,
-  updateAdminCustomerConsent,
-} from '../api/adminCustomersApi';
+import useCustomersApi from '../tenancy/useCustomersApi';
 
 function formatDate(value) {
   const date = value ? new Date(value) : null;
@@ -44,6 +38,7 @@ function downloadJson(payload, customerCode) {
 }
 
 export default function CustomerPrivacyPanel({ customer, access = {}, onUpdated }) {
+  const { anonymizeAdminCustomer, exportAdminCustomerData, getAdminCustomerAudit, getAdminCustomerPrivacy, updateAdminCustomerConsent, } = useCustomersApi();
   const [privacyData, setPrivacyData] = useState(null);
   const [auditData, setAuditData] = useState(null);
   const [loading, setLoading] = useState(false);

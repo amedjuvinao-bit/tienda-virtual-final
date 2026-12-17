@@ -12,12 +12,8 @@ import {
   UserRound,
 } from 'lucide-react';
 
-import {
-  getAdminCustomerCrmAssignees,
-  getAdminCustomerCrmQueue,
-  recordAdminCustomerFollowUpResult,
-  updateAdminCustomerFollowUp,
-} from '../api/adminCustomersApi';
+import useCustomersApi from '../tenancy/useCustomersApi';
+import { useCatalogPermission } from '../tenancy/TenantCatalogProvider';
 import CustomerFollowUpResultModal from './CustomerFollowUpResultModal';
 
 const DUE_FILTERS = [
@@ -72,6 +68,8 @@ function SummaryCard({ label, value, active, onClick, icon: Icon }) {
 }
 
 export default function CustomerCrmWorkspace({ onOpenCustomer, initialDueScope = 'all' }) {
+  const canUpdate = useCatalogPermission('customers:update');
+  const { getAdminCustomerCrmAssignees, getAdminCustomerCrmQueue, recordAdminCustomerFollowUpResult, updateAdminCustomerFollowUp, } = useCustomersApi();
   const [queue, setQueue] = useState([]);
   const [summary, setSummary] = useState({});
   const [assignees, setAssignees] = useState([]);
@@ -136,6 +134,7 @@ export default function CustomerCrmWorkspace({ onOpenCustomer, initialDueScope =
   };
 
   const updateTask = async (item, patch) => {
+    if (!canUpdate) return;
     try {
       setSavingId(item.id);
       setError('');
@@ -152,6 +151,7 @@ export default function CustomerCrmWorkspace({ onOpenCustomer, initialDueScope =
   };
 
   const recordResult = async (payload) => {
+    if (!canUpdate) return;
     if (!resultItem?.customerId || !resultItem?.id) return;
     try {
       setSavingId(resultItem.id);
@@ -207,10 +207,10 @@ export default function CustomerCrmWorkspace({ onOpenCustomer, initialDueScope =
             </div>
             <div className="flex flex-wrap gap-2"><span className={`rounded-xl border px-3 py-1.5 text-[10px] font-black uppercase ${priorityTone(item.priority)}`}>{item.priorityLabel}</span><span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[10px] font-black uppercase text-slate-600">{item.statusLabel}</span></div>
             <div className="grid gap-2">
-              <select disabled={savingId === item.id || item.status !== 'pending'} value={item.assignedToAdmin?.id || 'unassigned'} onChange={(event) => updateTask(item, { assignedToAdmin: event.target.value })} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-60" style={{ borderColor: 'var(--admin-input-border)' }}><option value="unassigned">Sin responsable</option>{assignees.map((admin) => <option key={admin.id} value={admin.id}>{admin.name}</option>)}</select>
-              <select disabled={savingId === item.id || item.status !== 'pending'} value={item.priority || 'normal'} onChange={(event) => updateTask(item, { priority: event.target.value })} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-60" style={{ borderColor: 'var(--admin-input-border)' }}>{PRIORITIES.filter(([value]) => value !== 'all').map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+              <select disabled={!canUpdate || savingId === item.id || item.status !== 'pending'} value={item.assignedToAdmin?.id || 'unassigned'} onChange={(event) => updateTask(item, { assignedToAdmin: event.target.value })} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-60" style={{ borderColor: 'var(--admin-input-border)' }}><option value="unassigned">Sin responsable</option>{assignees.map((admin) => <option key={admin.id} value={admin.id}>{admin.name}</option>)}</select>
+              <select disabled={!canUpdate || savingId === item.id || item.status !== 'pending'} value={item.priority || 'normal'} onChange={(event) => updateTask(item, { priority: event.target.value })} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-60" style={{ borderColor: 'var(--admin-input-border)' }}>{PRIORITIES.filter(([value]) => value !== 'all').map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
             </div>
-            {item.status === 'pending' ? <button type="button" disabled={savingId === item.id} onClick={() => setResultItem(item)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700 disabled:opacity-50">{savingId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />} Registrar resultado</button> : <span className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-black text-slate-600"><BadgeCheck className="h-4 w-4" /> {item.outcomeLabel || 'Cierre sin resultado'}</span>}
+            {item.status === 'pending' ? <button type="button" disabled={!canUpdate || savingId === item.id} onClick={() => setResultItem(item)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700 disabled:opacity-50">{savingId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />} Registrar resultado</button> : <span className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-black text-slate-600"><BadgeCheck className="h-4 w-4" /> {item.outcomeLabel || 'Cierre sin resultado'}</span>}
           </article>
         )) : null}
       </div>

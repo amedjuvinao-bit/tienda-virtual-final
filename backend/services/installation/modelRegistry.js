@@ -67,6 +67,7 @@ function installationModels(mongoose) {
   require('../../models/Subscriber');
   require('../../models/TenantCatalogAuditLog');
   require('../../models/TenantCatalogState');
+  require('../../models/TenantCustomerPreferences');
   require('../../models/TiktokFeedPage');
   require('../../models/TiktokSettings');
   return mongoose.modelNames().sort().map(name => mongoose.model(name));

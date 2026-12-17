@@ -44,6 +44,9 @@ function createSaasGateway({ config = readSaasGatewayConfig(), authenticate, cli
   if (config.catalogEnabled) {
     router.use('/tenants/:tenantId/catalog', createRequireTenant(saasClient), require('./catalog/createCatalogRouter').createCatalogRouter());
   }
+  if (config.customersEnabled) {
+    router.use('/tenants/:tenantId/customers', createRequireTenant(saasClient), require('./customers/createCustomersRouter').createCustomersRouter({ client: saasClient }));
+  }
   router.use((req, res) => res.status(404).json({ error: 'SAAS_ROUTE_NOT_FOUND', message: 'Ruta no disponible.' }));
   router.use((error, req, res, next) => {
     if (res.headersSent) return next(error);

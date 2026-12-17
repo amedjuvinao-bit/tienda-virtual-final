@@ -7,8 +7,18 @@ const ROUTES = [
 ];
 
 export function createTenantCatalogApi(tenantId, transport) {
+  return createTenantWorkspaceApi(tenantId, transport, 'catalog', ROUTES);
+}
+
+export function createTenantCustomersApi(tenantId, transport) {
+  return createTenantWorkspaceApi(tenantId, transport, 'customers', [
+    ['/api/admin/customer-follow-ups', '/follow-ups'], ['/api/admin/customers', '/records'], ['/api/admin/branches', '/branches'],
+  ]);
+}
+
+function createTenantWorkspaceApi(tenantId, transport, namespace, routes) {
   if (!TENANT_ID.test(tenantId || '')) throw new Error('Elige un negocio válido.');
-  const root = `/api/saas/tenants/${tenantId}/catalog`;
+  const root = `/api/saas/tenants/${tenantId}/${namespace}`;
   const lifetime = new AbortController();
   let disposed = false;
   async function request(method, path, data, options = {}, direct = false) {
@@ -16,7 +26,7 @@ export function createTenantCatalogApi(tenantId, transport) {
     let url;
     if (direct) url = root + path;
     else {
-      const route = ROUTES.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`));
+      const route = routes.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`));
       if (!route) throw new Error('Esta operación todavía no está disponible en el catálogo del negocio.');
       url = root + route[1] + path.slice(route[0].length);
     }

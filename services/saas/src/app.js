@@ -30,6 +30,7 @@ function createSaasApp({ registry, secret, isReady = () => true, now = Date.now 
     res.status(result.created ? 201 : 200).json(result);
   });
   app.get('/v1/tenants/:tenantId/context', async (req, res) => res.json(await registry.getTenantContext(req.actor.userId, req.params.tenantId)));
+  app.get('/v1/tenants/:tenantId/customer-directory', async (req, res) => res.json(await registry.getCustomerDirectory(req.actor.userId, req.params.tenantId)));
   app.get('/v1/tenants/:tenantId/memberships', async (req, res) => res.json({ memberships: await registry.listMemberships(req.actor.userId, req.params.tenantId) }));
   app.use((req, res) => res.status(404).json({ error: 'SAAS_ROUTE_NOT_FOUND', message: 'Ruta no disponible.' }));
   app.use((error, req, res, next) => {

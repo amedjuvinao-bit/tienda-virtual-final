@@ -44,6 +44,7 @@ function canServeBranch(admin = {}, branchId = '') {
 }
 
 function serializeCrmAdmin(admin = {}) {
+  admin = require('../saas/customers/customerScope').tenantCustomerAdmin(admin);
   if (!admin) return null;
   const name = cleanText(
     admin.displayName ||

@@ -1056,5 +1056,7 @@ AdminUserSchema.set('toObject', {
  * Export
  * ============================ */
 
+require('../saas/customers/customerScope').installCustomerIdentityReads(AdminUserSchema);
+
 module.exports =
   mongoose.models.AdminUser || mongoose.model('AdminUser', AdminUserSchema);

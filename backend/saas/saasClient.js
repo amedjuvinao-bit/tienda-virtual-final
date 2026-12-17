@@ -53,6 +53,7 @@ function createSaasClient({ serviceUrl, secret, fetchImpl = fetch }) {
     listTenants: userId => request(userId, 'GET', '/v1/tenants'),
     registerTenant: (userId, input) => request(userId, 'POST', '/v1/tenants', input),
     getTenantContext: (userId, tenantId) => request(userId, 'GET', tenantPath(tenantId, 'context')),
+    getCustomerDirectory: (userId, tenantId) => request(userId, 'GET', tenantPath(tenantId, 'customer-directory')),
     listMemberships: (userId, tenantId) => request(userId, 'GET', tenantPath(tenantId, 'memberships')),
   };
 }

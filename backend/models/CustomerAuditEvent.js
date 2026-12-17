@@ -63,6 +63,9 @@ const CustomerAuditEventSchema = new mongoose.Schema(
   }
 );
 
+const { installCustomerScope, finalizeCustomerIndexes } = require('../saas/customers/customerScope');
+installCustomerScope(CustomerAuditEventSchema, 'CustomerAuditEvent');
+
 cloneDefinitions(CUSTOMER_AUDIT_INDEX_DEFINITIONS).forEach(({ key, options }) => {
   CustomerAuditEventSchema.index(key, options);
 });
@@ -71,6 +74,12 @@ function rejectMutation() {
   const error = new Error('Los eventos de auditoría de Clientes son inmutables.');
   error.code = 'CUSTOMER_AUDIT_IMMUTABLE';
   throw error;
+}
+
+if (require('../saas/customers/customerScope').customersTenancyEnabled()) {
+  CustomerAuditEventSchema.pre('bulkWrite', function (operations) {
+    if (operations.some(operation => !operation.insertOne)) rejectMutation();
+  });
 }
 
 [
@@ -91,6 +100,8 @@ CustomerAuditEventSchema.pre('save', function preventExistingMutation() {
 CustomerAuditEventSchema.statics.getEventTypes = function getEventTypes() {
   return [...AUDIT_EVENT_TYPES];
 };
+
+finalizeCustomerIndexes(CustomerAuditEventSchema);
 
 module.exports =
   mongoose.models.CustomerAuditEvent ||

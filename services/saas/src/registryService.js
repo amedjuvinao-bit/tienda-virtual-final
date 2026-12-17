@@ -93,7 +93,14 @@ function createRegistryService({ connection, Tenant, Membership }) {
     return rows.map(row => ({ id: row._id, userId: row.userId, role: row.role, status: row.status }));
   }
 
-  return { registerTenant, listTenants, getTenantContext, listMemberships };
+  async function getCustomerDirectory(userId, tenantId) {
+    const { tenant, context } = await resolveContext(userId, tenantId);
+    const rows = await Membership.find(tenantFilter(context, { status: 'active' })).sort({ _id: 1 }).limit(101).lean();
+    if (rows.length > 100) throw new TenantAccessError('MEMBERSHIP_LIST_LIMIT', 'El negocio requiere consulta paginada.', 409);
+    return { tenantId, members: rows.filter(row => row.role !== 'owner' || row.userId === tenant.ownerUserId).map(row => ({ userId: row.userId, role: row.role })) };
+  }
+
+  return { registerTenant, listTenants, getTenantContext, listMemberships, getCustomerDirectory };
 }
 
 module.exports = { createRegistryService, validateRegistration };

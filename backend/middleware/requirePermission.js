@@ -163,9 +163,9 @@ async function hasEffectivePermission(req, requiredPermission, options = {}) {
   if (!permission) return false;
   if (!req?.adminUser && !req?.adminUserId && !req?.adminRole) return false;
 
-  const allowOwner = options.allowOwner !== false;
-  const allowAdmin = options.allowAdmin !== false;
-  const allowLegacyAdmin = options.allowLegacyAdmin === true;
+  const allowOwner = !req.tenantContext && options.allowOwner !== false;
+  const allowAdmin = !req.tenantContext && options.allowAdmin !== false;
+  const allowLegacyAdmin = !req.tenantContext && options.allowLegacyAdmin === true;
 
   if (allowLegacyAdmin && isLegacyAdmin(req)) return true;
   if (allowOwner && isOwner(req)) return true;
@@ -217,15 +217,15 @@ function requirePermission(requiredPermissions, options = {}) {
         );
       }
 
-      if (allowLegacyAdmin && isLegacyAdmin(req)) {
+      if (!req.tenantContext && allowLegacyAdmin && isLegacyAdmin(req)) {
         return next();
       }
 
-      if (allowOwner && isOwner(req)) {
+      if (!req.tenantContext && allowOwner && isOwner(req)) {
         return next();
       }
 
-      if (allowAdmin && isAdmin(req) && !isLegacyAdmin(req)) {
+      if (!req.tenantContext && allowAdmin && isAdmin(req) && !isLegacyAdmin(req)) {
         return next();
       }
 

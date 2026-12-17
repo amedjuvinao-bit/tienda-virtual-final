@@ -16,6 +16,7 @@ export default function useAdminPermissions() {
   const { adminUser: identityUser } = useAuth();
   const catalog = useContext(TenantCatalogContext);
   const adminUser = useMemo(() => catalog ? { ...identityUser, ...catalog.profile, role: catalog.profile.adminRole } : identityUser, [identityUser, catalog]);
+  const permissionUser = useMemo(() => catalog ? { ...adminUser, role: 'member', adminRole: 'member', actualRole: 'member' } : adminUser, [adminUser, catalog]);
 
   const permissions = useMemo(() => {
     return Array.from(getAdminUserPermissions(adminUser));
@@ -26,19 +27,19 @@ export default function useAdminPermissions() {
   }, [adminUser]);
 
   const isPrivileged = useMemo(() => {
-    return isPrivilegedAdmin(adminUser);
-  }, [adminUser]);
+    return !catalog && isPrivilegedAdmin(adminUser);
+  }, [adminUser, catalog]);
 
   const can = (permission) => {
-    return hasAdminPermission(adminUser, permission);
+    return hasAdminPermission(permissionUser, permission);
   };
 
   const canAny = (requiredPermissions = []) => {
-    return hasAnyAdminPermission(adminUser, requiredPermissions);
+    return hasAnyAdminPermission(permissionUser, requiredPermissions);
   };
 
   const canAccess = (pathname) => {
-    return canAccessAdminPath(adminUser, pathname);
+    return canAccessAdminPath(permissionUser, pathname);
   };
 
   return {

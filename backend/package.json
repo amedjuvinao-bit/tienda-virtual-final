@@ -333,7 +333,9 @@
     "test:store-installation-integration": "node --test test/storeInstallation.integration.test.js",
     "test:store-setup": "node --test test/storeSetup.test.js",
     "test:saas-catalog": "node --test test/tenantCatalogGuards.test.js",
-    "test:saas-catalog-integration": "node --test test/tenantCatalog.integration.test.js"
+    "test:saas-catalog-integration": "node --test test/tenantCatalog.integration.test.js",
+    "test:saas-customers": "node --test test/tenantCustomersGuards.test.js",
+    "test:saas-customers-integration": "node --test test/tenantCustomers.integration.test.js"
   },
   "keywords": [],
   "author": "",

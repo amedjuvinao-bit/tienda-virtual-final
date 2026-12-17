@@ -180,9 +180,14 @@ const cartSchema = new Schema(
 );
 
 /* Índices */
+const { installCustomerScope, finalizeCustomerIndexes } = require('../saas/customers/customerScope');
+installCustomerScope(cartSchema, 'Cart');
+
 cartSchema.index({ sessionId: 1 }, { unique: true });
 cartSchema.index({ userId: 1 });
 cartSchema.index({ convertedOrderId: 1, lastCustomerActivityAt: -1 });
 cartSchema.index({ lastRecoveryAttemptAt: -1 });
+
+finalizeCustomerIndexes(cartSchema);
 
 module.exports = mongoose.models.Cart || mongoose.model("Cart", cartSchema);

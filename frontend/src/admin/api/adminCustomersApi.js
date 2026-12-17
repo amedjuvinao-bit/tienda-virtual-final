@@ -203,7 +203,8 @@ export function normalizeCustomerFollowUpResultPayload(payload = {}) {
   };
 }
 
-export async function getAdminCustomers(params = {}) {
+export function createAdminCustomersApi(api) {
+async function getAdminCustomers(params = {}) {
   const queryString = buildQueryParams({
     q: params.q,
     status: params.status,
@@ -226,7 +227,7 @@ export async function getAdminCustomers(params = {}) {
   }
 }
 
-export async function getAdminCustomerSavedSegments() {
+async function getAdminCustomerSavedSegments() {
   try {
     const response = await api.get(`${BASE_URL}/segments/saved`);
     return response.data;
@@ -235,7 +236,7 @@ export async function getAdminCustomerSavedSegments() {
   }
 }
 
-export async function createAdminCustomerSavedSegment(payload = {}) {
+async function createAdminCustomerSavedSegment(payload = {}) {
   try {
     const response = await api.post(`${BASE_URL}/segments/saved`, {
       name: cleanText(payload.name),
@@ -247,7 +248,7 @@ export async function createAdminCustomerSavedSegment(payload = {}) {
   }
 }
 
-export async function updateAdminCustomerSavedSegment(segmentId, payload = {}) {
+async function updateAdminCustomerSavedSegment(segmentId, payload = {}) {
   const cleanId = cleanText(segmentId);
   if (!cleanId) throw new Error('Debes seleccionar un segmento válido.');
   try {
@@ -261,7 +262,7 @@ export async function updateAdminCustomerSavedSegment(segmentId, payload = {}) {
   }
 }
 
-export async function deleteAdminCustomerSavedSegment(segmentId) {
+async function deleteAdminCustomerSavedSegment(segmentId) {
   const cleanId = cleanText(segmentId);
   if (!cleanId) throw new Error('Debes seleccionar un segmento válido.');
   try {
@@ -272,7 +273,7 @@ export async function deleteAdminCustomerSavedSegment(segmentId) {
   }
 }
 
-export async function getAdminCustomerCrmAssignees(params = {}) {
+async function getAdminCustomerCrmAssignees(params = {}) {
   const queryString = buildQueryParams({ branchId: params.branchId });
   try {
     const response = await api.get(`${FOLLOW_UPS_URL}/meta/assignees${queryString}`);
@@ -282,7 +283,7 @@ export async function getAdminCustomerCrmAssignees(params = {}) {
   }
 }
 
-export async function getAdminCustomerCrmQueue(params = {}) {
+async function getAdminCustomerCrmQueue(params = {}) {
   const queryString = buildQueryParams({
     q: params.q,
     status: params.status || 'pending',
@@ -302,7 +303,7 @@ export async function getAdminCustomerCrmQueue(params = {}) {
   }
 }
 
-export async function searchAdminCustomers(q, options = {}) {
+async function searchAdminCustomers(q, options = {}) {
   return getAdminCustomers({
     q,
     status: options.status || 'active',
@@ -313,7 +314,7 @@ export async function searchAdminCustomers(q, options = {}) {
   });
 }
 
-export async function getAdminCustomer(customerId, params = {}) {
+async function getAdminCustomer(customerId, params = {}) {
   const cleanId = cleanText(customerId);
 
   if (!cleanId) {
@@ -333,7 +334,7 @@ export async function getAdminCustomer(customerId, params = {}) {
   }
 }
 
-export async function getAdminCustomer360(customerId, params = {}) {
+async function getAdminCustomer360(customerId, params = {}) {
   const cleanId = cleanText(customerId);
 
   if (!cleanId) {
@@ -356,7 +357,7 @@ export async function getAdminCustomer360(customerId, params = {}) {
   }
 }
 
-export async function getAdminCustomerPrivacy(customerId) {
+async function getAdminCustomerPrivacy(customerId) {
   const cleanId = cleanText(customerId);
   if (!cleanId) throw new Error('Debes seleccionar un cliente válido.');
   try {
@@ -367,7 +368,7 @@ export async function getAdminCustomerPrivacy(customerId) {
   }
 }
 
-export async function getAdminCustomerAudit(customerId, params = {}) {
+async function getAdminCustomerAudit(customerId, params = {}) {
   const cleanId = cleanText(customerId);
   if (!cleanId) throw new Error('Debes seleccionar un cliente válido.');
   try {
@@ -379,7 +380,7 @@ export async function getAdminCustomerAudit(customerId, params = {}) {
   }
 }
 
-export async function exportAdminCustomerData(customerId) {
+async function exportAdminCustomerData(customerId) {
   const cleanId = cleanText(customerId);
   if (!cleanId) throw new Error('Debes seleccionar un cliente válido.');
   try {
@@ -390,7 +391,7 @@ export async function exportAdminCustomerData(customerId) {
   }
 }
 
-export async function updateAdminCustomerConsent(customerId, payload = {}) {
+async function updateAdminCustomerConsent(customerId, payload = {}) {
   const cleanId = cleanText(customerId);
   if (!cleanId) throw new Error('Debes seleccionar un cliente válido.');
   try {
@@ -407,7 +408,7 @@ export async function updateAdminCustomerConsent(customerId, payload = {}) {
   }
 }
 
-export async function anonymizeAdminCustomer(customerId, confirmation) {
+async function anonymizeAdminCustomer(customerId, confirmation) {
   const cleanId = cleanText(customerId);
   if (!cleanId) throw new Error('Debes seleccionar un cliente válido.');
   try {
@@ -420,7 +421,7 @@ export async function anonymizeAdminCustomer(customerId, confirmation) {
   }
 }
 
-export async function createAdminCustomer(payload) {
+async function createAdminCustomer(payload) {
   assertPayload(payload, 'Los datos del cliente son obligatorios.');
 
   try {
@@ -432,7 +433,7 @@ export async function createAdminCustomer(payload) {
   }
 }
 
-export async function updateAdminCustomer(customerId, payload) {
+async function updateAdminCustomer(customerId, payload) {
   const cleanId = cleanText(customerId);
 
   if (!cleanId) {
@@ -450,7 +451,7 @@ export async function updateAdminCustomer(customerId, payload) {
   }
 }
 
-export async function getAdminCustomerFollowUps(customerId, params = {}) {
+async function getAdminCustomerFollowUps(customerId, params = {}) {
   const cleanId = cleanText(customerId);
 
   if (!cleanId) {
@@ -472,7 +473,7 @@ export async function getAdminCustomerFollowUps(customerId, params = {}) {
   }
 }
 
-export async function createAdminCustomerFollowUp(customerId, payload) {
+async function createAdminCustomerFollowUp(customerId, payload) {
   const cleanId = cleanText(customerId);
 
   if (!cleanId) {
@@ -490,7 +491,7 @@ export async function createAdminCustomerFollowUp(customerId, payload) {
   }
 }
 
-export async function updateAdminCustomerFollowUp(customerId, followUpId, payload) {
+async function updateAdminCustomerFollowUp(customerId, followUpId, payload) {
   const cleanCustomerId = cleanText(customerId);
   const cleanFollowUpId = cleanText(followUpId);
 
@@ -509,7 +510,7 @@ export async function updateAdminCustomerFollowUp(customerId, followUpId, payloa
   }
 }
 
-export async function recordAdminCustomerFollowUpResult(
+async function recordAdminCustomerFollowUpResult(
   customerId,
   followUpId,
   payload
@@ -534,7 +535,7 @@ export async function recordAdminCustomerFollowUpResult(
   }
 }
 
-export async function deleteAdminCustomerFollowUp(customerId, followUpId) {
+async function deleteAdminCustomerFollowUp(customerId, followUpId) {
   const cleanCustomerId = cleanText(customerId);
   const cleanFollowUpId = cleanText(followUpId);
 
@@ -551,7 +552,7 @@ export async function deleteAdminCustomerFollowUp(customerId, followUpId) {
   }
 }
 
-export async function createQuickPosCustomer(payload) {
+async function createQuickPosCustomer(payload) {
   assertPayload(payload, 'Los datos del cliente son obligatorios.');
 
   return createAdminCustomer({
@@ -590,4 +591,9 @@ const adminCustomersApi = {
   normalizeCustomerFollowUpResultPayload,
 };
 
+return adminCustomersApi;
+}
+
+const adminCustomersApi = createAdminCustomersApi(api);
+export const { getAdminCustomers, getAdminCustomerSavedSegments, createAdminCustomerSavedSegment, updateAdminCustomerSavedSegment, deleteAdminCustomerSavedSegment, getAdminCustomerCrmAssignees, getAdminCustomerCrmQueue, searchAdminCustomers, getAdminCustomer, getAdminCustomer360, getAdminCustomerPrivacy, getAdminCustomerAudit, exportAdminCustomerData, updateAdminCustomerConsent, anonymizeAdminCustomer, createAdminCustomer, updateAdminCustomer, getAdminCustomerFollowUps, createAdminCustomerFollowUp, updateAdminCustomerFollowUp, recordAdminCustomerFollowUpResult, deleteAdminCustomerFollowUp, createQuickPosCustomer } = adminCustomersApi;
 export default adminCustomersApi;

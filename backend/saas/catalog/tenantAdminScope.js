@@ -5,8 +5,9 @@ const { ADMIN_PERMISSION_MODULES } = require('../../security/adminPermissionCata
 
 function tenantPermissions(context) {
   const { role } = requireTenantContext(context);
-  if (role === 'member') return ['products:view', 'inventory:view', 'branches:view'];
-  return ADMIN_PERMISSION_MODULES.filter(module => ['products', 'inventory'].includes(module.key))
+  const customers = require('../customers/customerScope').customersTenancyEnabled();
+  if (role === 'member') return ['products:view', 'inventory:view', 'branches:view', ...(customers ? ['customers:view'] : [])];
+  return ADMIN_PERMISSION_MODULES.filter(module => ['products', 'inventory', ...(customers ? ['customers'] : [])].includes(module.key))
     .flatMap(module => module.permissions.map(permission => permission.key)).concat(['branches:view', 'branches:create', 'media:upload']);
 }
 

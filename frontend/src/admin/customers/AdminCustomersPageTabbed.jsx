@@ -36,18 +36,8 @@ import {
   X,
   ChevronRight,
 } from 'lucide-react';
-import {
-  createAdminCustomer,
-  createAdminCustomerFollowUp,
-  deleteAdminCustomerFollowUp,
-  getAdminCustomer,
-  getAdminCustomer360,
-  getAdminCustomerCrmAssignees,
-  getAdminCustomerFollowUps,
-  getAdminCustomers,
-  recordAdminCustomerFollowUpResult,
-  updateAdminCustomer,
-} from '../api/adminCustomersApi';
+import useCustomersApi from '../tenancy/useCustomersApi';
+import { TenantCustomersProvider, useCatalogPermission } from '../tenancy/TenantCatalogProvider';
 import {
   CUSTOMER_360_TABS,
   Customer360TabContent,
@@ -489,6 +479,8 @@ function FollowUpList({ followUps, onResolve, onDelete }) {
 }
 
 function CustomerDetailModal({ data, loading, error, onClose, onRefresh, onUpdated }) {
+  const canUpdate = useCatalogPermission('customers:update');
+  const { createAdminCustomer, createAdminCustomerFollowUp, deleteAdminCustomerFollowUp, getAdminCustomer, getAdminCustomer360, getAdminCustomerCrmAssignees, getAdminCustomerFollowUps, getAdminCustomers, recordAdminCustomerFollowUpResult, updateAdminCustomer, } = useCustomersApi();
   const customer = data?.customer || null;
   const orders = Array.isArray(data?.recentOrders) ? data.recentOrders : [];
   const stats = customer?.stats || {};
@@ -604,6 +596,7 @@ function CustomerDetailModal({ data, loading, error, onClose, onRefresh, onUpdat
 
   const saveChanges = async (event) => {
     event.preventDefault();
+    if (!canUpdate) return;
     if (!customer?.id) return;
     if (cleanText(editForm.fullName).length < 3) {
       setEditError('El nombre del cliente debe tener al menos 3 caracteres.');
@@ -647,6 +640,7 @@ function CustomerDetailModal({ data, loading, error, onClose, onRefresh, onUpdat
 
   const saveFollowUp = async (event) => {
     event.preventDefault();
+    if (!canUpdate) return;
     if (!customer?.id) return;
     if (!cleanText(followForm.note)) {
       setFollowError('Debes escribir una nota de seguimiento.');
@@ -670,6 +664,7 @@ function CustomerDetailModal({ data, loading, error, onClose, onRefresh, onUpdat
   };
 
   const recordFollowUpResult = async (payload) => {
+    if (!canUpdate) return;
     if (!customer?.id || !resultItem?.id) return;
     try {
       setFollowSaving(true);
@@ -686,6 +681,7 @@ function CustomerDetailModal({ data, loading, error, onClose, onRefresh, onUpdat
   };
 
   const removeFollowUp = async (item) => {
+    if (!canUpdate) return;
     if (!customer?.id || !item?.id) return;
     await deleteAdminCustomerFollowUp(customer.id, item.id);
     await loadFollowUps();
@@ -793,7 +789,7 @@ function CustomerDetailModal({ data, loading, error, onClose, onRefresh, onUpdat
                       <h3 className="text-lg font-black" style={{ color: 'var(--admin-card-text)' }}>Editar datos del cliente</h3>
                       <p className="mt-1 text-sm font-bold" style={{ color: 'var(--admin-card-muted-text)' }}>Actualiza información básica sin mezclarla con compras ni seguimiento.</p>
                     </div>
-                    <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-black text-white disabled:opacity-60" style={{ background: 'var(--admin-primary)' }}>
+                    <button type="submit" disabled={saving || !canUpdate} className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-black text-white disabled:opacity-60" style={{ background: 'var(--admin-primary)' }}>
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Guardar cambios
                     </button>
                   </div>
@@ -872,7 +868,7 @@ function CustomerDetailModal({ data, loading, error, onClose, onRefresh, onUpdat
                       <Field label="Próxima acción"><TextInput value={followForm.nextAction} onChange={(event) => updateFollowField('nextAction', event.target.value)} placeholder="Ej: escribir por WhatsApp" /></Field>
                       <Field label="Fecha"><TextInput type="datetime-local" value={followForm.dueAt} onChange={(event) => updateFollowField('dueAt', event.target.value)} /></Field>
                     </div>
-                    <button type="submit" disabled={followSaving} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-black text-white disabled:opacity-60" style={{ background: 'var(--admin-primary)' }}>
+                    <button type="submit" disabled={followSaving || !canUpdate} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-black text-white disabled:opacity-60" style={{ background: 'var(--admin-primary)' }}>
                       {followSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Guardar gestión
                     </button>
                   </form>
@@ -919,7 +915,13 @@ function CustomerDetailModal({ data, loading, error, onClose, onRefresh, onUpdat
     : createPortal(modal, document.body);
 }
 
-export default function AdminCustomersPageTabbed({ initialDueScope = '' }) {
+export default function AdminCustomersPageTabbed({ tenantId, ...props }) {
+  return <TenantCustomersProvider tenantId={tenantId}><CustomersWorkspace {...props} /></TenantCustomersProvider>;
+}
+
+function CustomersWorkspace({ initialDueScope = '' }) {
+  const canCreate = useCatalogPermission('customers:create');
+  const { createAdminCustomer, createAdminCustomerFollowUp, deleteAdminCustomerFollowUp, getAdminCustomer, getAdminCustomer360, getAdminCustomerCrmAssignees, getAdminCustomerFollowUps, getAdminCustomers, recordAdminCustomerFollowUpResult, updateAdminCustomer, } = useCustomersApi();
   const [customers, setCustomers] = useState([]);
   const [summary, setSummary] = useState(null);
   const [total, setTotal] = useState(0);
@@ -946,7 +948,7 @@ export default function AdminCustomersPageTabbed({ initialDueScope = '' }) {
   const [detailError, setDetailError] = useState('');
 
   const safeSummary = summary || buildLocalSummary(customers, total);
-  const canSave = cleanText(form.fullName).length >= 3;
+  const canSave = canCreate && cleanText(form.fullName).length >= 3;
   const activeSourceLabel = SOURCE_FILTERS.find((item) => item.key === sourceFilter)?.label || 'Todos';
   const activeSegmentLabel = SEGMENT_FILTERS.find((item) => item.key === segmentFilter)?.label || 'Todos';
   const currentSavedFilters = useMemo(() => ({
@@ -1142,7 +1144,7 @@ export default function AdminCustomersPageTabbed({ initialDueScope = '' }) {
             <button type="button" onClick={() => loadCustomers(page, searchTerm, sourceFilter, segmentFilter)} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-lg border bg-white px-4 py-2.5 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-60" style={{ borderColor: 'rgba(236,72,153,0.24)', color: 'var(--admin-primary)' }}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Actualizar
             </button>
-            <button type="button" onClick={() => { setWorkspaceView('directory'); setShowForm((prev) => !prev); }} className="inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-black text-white transition hover:brightness-95" style={{ background: 'var(--admin-primary)' }}>
+            <button type="button" disabled={!canCreate} onClick={() => { setWorkspaceView('directory'); setShowForm((prev) => !prev); }} className="inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-black text-white transition hover:brightness-95" style={{ background: 'var(--admin-primary)' }}>
               <Plus className="h-4 w-4" /> Nuevo cliente
             </button>
         </div> : null}

@@ -37,6 +37,7 @@ jobs:
           npm --prefix services/saas test
           npm --prefix backend run test:saas
           npm --prefix backend run test:saas-catalog
+          npm --prefix backend run test:saas-customers
           npm --prefix frontend run test:tenant-catalog
           npm --prefix frontend run build
           npm --prefix backend run test:admin-session-security
@@ -63,6 +64,10 @@ jobs:
         env:
           SAAS_CATALOG_TEST_MONGO_URI: mongodb://127.0.0.1:27017/saas_catalog_test_ci?replicaSet=rs0
         run: npm --prefix backend run test:saas-catalog-integration
+      - name: Probar Clientes, responsables y consentimientos por negocio
+        env:
+          SAAS_CUSTOMERS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/saas_customers_test_ci?replicaSet=rs0
+        run: npm --prefix backend run test:saas-customers-integration
       - name: Verificar que los dos contenedores incluyen el gateway y el contrato compartido
         run: |
           docker build --file deploy/saas.Dockerfile --tag tienda-saas-ci .
@@ -70,6 +75,7 @@ jobs:
           docker build --file deploy/backend.Dockerfile --tag tienda-commerce-saas-ci .
           docker run --rm --entrypoint node tienda-commerce-saas-ci -e "require('./saas/createSaasGateway').createSaasGateway({config:{enabled:false}})"
           docker run --rm --env SAAS_ENABLED=true --env SAAS_CATALOG_ENABLED=true --entrypoint node tienda-commerce-saas-ci -e "require('./saas/catalog/createCatalogRouter').createCatalogRouter(); require('./scripts/manageTenantCatalogIndexes')"
+          docker run --rm --env SAAS_ENABLED=true --env SAAS_CATALOG_ENABLED=true --env SAAS_CUSTOMERS_ENABLED=true --entrypoint node tienda-commerce-saas-ci -e "require('./saas/customers/createCustomersRouter').createCustomersRouter({client:{}})"
       - name: Detener la base desechable
         if: always()
         run: docker rm --force saas-mongo || true
