@@ -25,7 +25,7 @@ export function createTenantOrdersApi(tenantId, transport) {
 
 export function createTenantFinanceApi(tenantId, transport) {
   return createTenantWorkspaceApi(tenantId, transport, 'finance', [
-    ['/api/admin/payment-settings', '/payment-settings'], ['/api/admin/payment-attempts', '/payment-attempts'], ['/api/admin/billing', '/billing'],
+    ['/api/admin/payment-settings', '/payment-settings'], ['/api/admin/payment-attempts', '/payment-attempts'], ['/api/admin/billing', '/billing'], ['/api/admin/factus', '/factus'],
   ]);
 }
 

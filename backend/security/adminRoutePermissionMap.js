@@ -16,6 +16,10 @@ const {
 const { requiredUserWritePermissions } = require('./adminUserWritePolicy');
 
 const ADMIN_ROUTE_PERMISSION_RULES = [
+  ...[
+    ['PUT', '/profile', 'billing:settings'], ['POST', '/verify', 'billing:settings'], ['POST', '/activation', 'billing:settings'],
+    ['POST', '/orders/:id/invoice', 'billing:create'], ['POST', '/invoices/:id/credit-note', 'billing:credit_note'], ['POST', '/jobs/:id/retry', 'billing:retry'],
+  ].map(([method, path, permission]) => ({ method, path: '/api/saas/tenants/:tenantId/finance/factus' + path, permission, audit: true, sensitive: true, description: 'Administrar Factus Sandbox del negocio autorizado.' })),
   { method: 'POST', path: '/api/saas/tenants/:tenantId/orders/automation/:id/retry', permission: 'orders:status', audit: true, description: 'Reanudar el mantenimiento automático detenido del negocio.' },
   { method: 'POST', path: '/api/saas/tenants/:tenantId/orders/reservations/expire', permission: 'orders:status', audit: true, description: 'Liberar las reservas vencidas del negocio autorizado.' },
   { method: 'GET', path: '/api/admin/tiktok-settings/feed', permission: 'appearance:view', description: 'Consultar publicaciones desde Apariencia.' },

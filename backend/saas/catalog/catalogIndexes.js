@@ -8,7 +8,7 @@ function catalogModels() {
   return ['Product', 'ProductTaxonomy', 'InventoryStock', 'InventoryMovement', 'InventoryReservation',
     'Branch', 'SiteSettings', 'Order', 'Counter', 'TenantCatalogAuditLog', 'TenantCatalogState',
     ...(customers ? ['Customer', 'CustomerFollowUp', 'CustomerAuditEvent', 'Subscriber', 'NewsletterConsentEvent', 'Cart', 'TenantCustomerPreferences'] : []),
-    ...(orders ? ['OrderEvent', 'OrderNote', 'IdempotencyKey', 'ElectronicInvoice', 'OrderReturnPolicy', 'Coupon', 'CouponRedemption'] : []), ...(finance ? ['PaymentAttempt'] : []), ...(manualPayments ? ['ManualPaymentConfirmation'] : []), ...(require('../automation/config').automationEnabled() ? ['TenantAutomationTask'] : [])].map(name => require(`../../models/${name}`));
+    ...(orders ? ['OrderEvent', 'OrderNote', 'IdempotencyKey', 'ElectronicInvoice', 'OrderReturnPolicy', 'Coupon', 'CouponRedemption'] : []), ...(finance ? ['PaymentAttempt'] : []), ...(manualPayments ? ['ManualPaymentConfirmation'] : []), ...(require('../automation/config').automationEnabled() ? ['TenantAutomationTask'] : []), ...(require('../factus/policy').factusEnabled() ? ['TenantFactusProfile', 'TenantFactusOperation'] : [])].map(name => require(`../../models/${name}`));
 }
 function stable(value) {
   if (Array.isArray(value)) return value.map(stable);

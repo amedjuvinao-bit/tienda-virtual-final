@@ -185,7 +185,7 @@ export default function OrderDetailPaymentPanel({
 
       <OrderManualPaymentEvidence order={order} />
       {tenantScope && <p role="status" style={{ margin: '12px 0', color: ORDER_DETAIL_THEME.mutedText, fontSize: 13 }}>
-        Este registro confirma el pago recibido y la venta del negocio. La facturación y los envíos automáticos están pendientes de habilitación.
+        {tenantScope.capabilities?.factusSandbox ? 'El pago confirma la venta. La factura de prueba se procesa en Factus Sandbox según la sede; los envíos siguen pendientes.' : 'Este registro confirma el pago recibido y la venta del negocio. La facturación y los envíos automáticos están pendientes de habilitación.'}
       </p>}
       {invoiceInProgress ? (
         <div role="status" style={{ marginTop: 16, padding: 16, borderRadius: 16, border: `1px solid ${ORDER_DETAIL_THEME.cardBorder}`, background: ORDER_DETAIL_THEME.inputBg }}>

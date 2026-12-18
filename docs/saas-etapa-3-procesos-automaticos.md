@@ -4,6 +4,10 @@ Tercer bloque financiero de la etapa 3, sobre `main` en `2031a038`.
 Extiende la confirmación manual con un outbox transaccional y un worker dentro
 del backend existente. No necesita Redis, otro microservicio ni recursos nuevos.
 
+El bloqueo fiscal descrito aquí se conserva con `SAAS_FACTUS_ENABLED=false`.
+El bloque posterior de [Factus por negocio](saas-etapa-3-factus.md) permite
+procesar facturas y notas crédito en Sandbox al habilitarlo y configurar el negocio.
+
 ## Operación implementada
 
 Cuando `SAAS_AUTOMATION_ENABLED=true`, cada pago manual guarda dos tareas durables

@@ -18,6 +18,11 @@ function createAutomationWorker({ client, isReady = () => true, runner = createT
           const context = await client.permit(tenantId);
           const result = await runWithAutomation(context, () => runner.runOne());
           if (result.status === 'completed') counts.completed += 1;
+          if (!stopped && isReady() && require('../factus/policy').factusEnabled()) {
+            const permit = await client.permit(tenantId);
+            const outcome = await runWithAutomation(permit, () => require('../factus/jobRunner').createFactusJobRunner().runOne());
+            if (outcome.status === 'completed') counts.completed += 1;
+          }
         } catch { counts.failures += 1; logger.warn?.('tenant_automation_task_unavailable', { tenantId }); }
       }
       cursor = page.nextCursor;

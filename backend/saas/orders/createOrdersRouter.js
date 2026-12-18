@@ -61,7 +61,7 @@ function createOrdersRouter() {
   }));
   router.get('/context', async (req, res) => res.json({ tenant: req.tenantSummary,
     catalogReady: Boolean(await State.exists({})), ordersReady: true, commercialReady: false,
-    capabilities: { manualPayments: manualPaymentsTenancyEnabled(), postPaymentAutomation: false, durableAutomation: automationEnabled() },
+    capabilities: { manualPayments: manualPaymentsTenancyEnabled(), postPaymentAutomation: false, durableAutomation: automationEnabled(), factusSandbox: require('../factus/policy').factusEnabled() },
     profile: { id: req.adminUserId, adminRole: req.tenantContext.role, actualRole: req.tenantContext.role,
       roleRef: null, permissions: tenantPermissions(req.tenantContext), branches: req.tenantBranches, defaultBranch: req.adminDefaultBranch } }));
   router.post('/initialize', async (req, res) => {

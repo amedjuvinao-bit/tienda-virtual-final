@@ -11,6 +11,7 @@ const { TenantAccessError } = require('../../../shared/saas/tenantContext.cjs');
 const requirePermission = require('../../middleware/requirePermission');
 const adminAccessGate = require('../../middleware/adminAccessGate');
 const billing = require('../../services/adminBillingService');
+const { factusEnabled } = require('../factus/policy');
 const reports = require('../../services/adminBillingReportService');
 const { listPaymentAttempts } = require('./paymentLedger');
 const { invoiceSummary, creditNoteSummary } = require('./billingPresentation');
@@ -24,7 +25,7 @@ function createFinanceRouter() {
     } catch (error) { next(error); }
   }));
   router.get('/context', async (req, res) => res.json({ tenant: req.tenantSummary, catalogReady: Boolean(await State.exists({})), financeReady: true,
-    commercialReady: false, capabilities: { manualPaymentConfirmation: manualPaymentsTenancyEnabled(), paymentConfiguration: 'sandbox_draft', payments: 'read', billing: 'read', settlement: false, emission: false, webhooks: false },
+    commercialReady: false, capabilities: { manualPaymentConfirmation: manualPaymentsTenancyEnabled(), paymentConfiguration: 'sandbox_draft', payments: 'read', billing: 'read', settlement: false, emission: false, factusSandbox: factusEnabled(), webhooks: false },
     profile: { id: req.adminUserId, adminRole: req.tenantContext.role, actualRole: req.tenantContext.role, roleRef: null, permissions: tenantPermissions(req.tenantContext), branches: [] } }));
   router.post('/initialize', async (req, res) => {
     if (Object.keys(req.body || {}).length) throw new TenantAccessError('INVALID_CATALOG_INITIALIZATION', 'No se requieren datos adicionales.', 400);
@@ -35,6 +36,7 @@ function createFinanceRouter() {
     try { if (!await State.exists({})) throw new TenantAccessError('CATALOG_NOT_INITIALIZED', 'El propietario debe preparar el negocio.', 409); next(); }
     catch (error) { next(error); }
   });
+  if (factusEnabled()) router.use('/factus', require('../factus/createFactusRouter').createFactusRouter());
   router.use('/payment-settings', (req, res, next) => {
     if (!['GET', 'PUT'].includes(req.method) || req.path !== '/') return next(new TenantAccessError('FINANCE_OPERATION_NOT_READY', 'Esta operación financiera todavía no está habilitada.', 503));
     req.tenantRoutePath = '/api/admin/payment-settings'; adminAccessGate(req, res, next);
@@ -43,7 +45,13 @@ function createFinanceRouter() {
   const read = (path, fn) => router.get(path, async (req, res, next) => {
     try { res.json({ ok: true, data: await fn(req.query) }); } catch (error) { next(error); }
   });
-  read('/billing/summary', () => billing.getBillingSummary());
+  read('/billing/summary', async () => {
+    const data = await billing.getBillingSummary();
+    if (!factusEnabled()) return data;
+    const profile = await require('../factus/profiles').getProfile();
+    const range = profile.ranges?.find(row => row.id === profile.invoiceRangeId);
+    return { ...data, provider: 'factus', mode: 'habilitacion', resolution: range ? { prefix: range.prefix, resolutionNumber: range.resolutionNumber, rangeFrom: range.from, rangeTo: range.to, currentNumber: range.current, expirationDate: range.endDate } : {}, nextNumber: range?.current || 1, rangeTo: range?.to || 0 };
+  });
   read('/billing/settings', () => billing.getBillingSettingsSnapshot());
   read('/billing/documents', async query => { const data = await billing.listElectronicInvoices(query); return { ...data, rows: data.rows.map(invoiceSummary) }; });
   read('/billing/credit-notes', async query => { const data = await billing.listCreditNotes(query); return { ...data, rows: data.rows.map(creditNoteSummary) }; });

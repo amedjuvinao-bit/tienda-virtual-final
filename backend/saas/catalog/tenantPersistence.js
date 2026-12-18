@@ -159,4 +159,4 @@ function finalizeTenantIndexes(schema, { singleton = false } = {}) {
   schema.index({ tenantId: 1 }, { name: 'tenant_scope_v1', ...(singleton ? { unique: true } : {}) });
 }
 
-module.exports = { catalogTenancyEnabled, currentTenant, runWithTenant, runWithAutomation, bindTenantCallback, installTenantScope, finalizeTenantIndexes };
+module.exports = { catalogTenancyEnabled, currentScope: persistenceTenant, currentTenant, runWithTenant, runWithAutomation, bindTenantCallback, installTenantScope, finalizeTenantIndexes };
