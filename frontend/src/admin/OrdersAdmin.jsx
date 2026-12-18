@@ -2,6 +2,7 @@
 import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
+import TenantAutomationStatus from './tenancy/TenantAutomationStatus';
 import TenantReservationMaintenanceButton from './tenancy/TenantReservationMaintenanceButton';
 import { TenantOrdersProvider } from './tenancy/TenantCatalogProvider';
 import { useOrdersWorkspace } from './tenancy/useOrdersApi';
@@ -214,7 +215,8 @@ function OrdersWorkspace() {
       </OrdersFilters>
 
       <main className="orders-table-workspace">
-        {capabilities.canCreate && <div className="flex justify-end gap-2 pb-3">
+        {tenantScope?.capabilities?.durableAutomation && <div className="pb-3"><TenantAutomationStatus canRetry={capabilities.canUpdateStatus} /></div>}
+        {capabilities.canCreate && <div className="flex flex-wrap items-center justify-end gap-2 pb-3">
           {tenantScope && capabilities.canUpdateStatus && <TenantReservationMaintenanceButton onCompleted={query.reload} onError={query.setErr} />}
           <button type="button" onClick={manualOrderDialog.show}
             className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">

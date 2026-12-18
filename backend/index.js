@@ -272,6 +272,7 @@ let shippingWebhookRecoveryTimer = null;
 let shippingWebhookRecoveryRunning = false;
 let orderPostCommitOutboxWorker = null;
 let selectionRetentionWorker = null;
+let tenantAutomationWorker = null;
 let httpServer = null;
 let shutdownLifecycle = null;
 
@@ -487,11 +488,12 @@ mongoose
         clearInterval(shippingWebhookRecoveryTimer);
         orderPostCommitOutboxWorker?.stop();
         selectionRetentionWorker?.stop();
+        tenantAutomationWorker?.stop();
       },
       workersIdle: () =>
         !inventoryReservationExpirationRunning && !billingRecoveryRunning &&
         !shippingWebhookRecoveryRunning && !orderPostCommitOutboxWorker?.metrics().running &&
-        !selectionRetentionWorker?.metrics().running &&
+        !selectionRetentionWorker?.metrics().running && !tenantAutomationWorker?.metrics().running &&
         adminAccessGate.pendingAuditCount() === 0 && pendingBackgroundOperations() === 0,
       disconnect: () => mongoose.disconnect(),
     });
@@ -502,8 +504,16 @@ mongoose
     backupMaintenance.setWorkersIdle(() =>
       !inventoryReservationExpirationRunning && !billingRecoveryRunning &&
       !shippingWebhookRecoveryRunning && !orderPostCommitOutboxWorker?.metrics().running &&
-      !selectionRetentionWorker?.metrics().running
+      !selectionRetentionWorker?.metrics().running && !tenantAutomationWorker?.metrics().running
     );
+    const automationConfig = require('./saas/config').readSaasGatewayConfig();
+    if (automationConfig.enabled && automationConfig.automationEnabled) {
+      tenantAutomationWorker = require('./saas/automation/worker').createAutomationWorker({
+        client: require('./saas/automation/automationClient').createAutomationClient(automationConfig),
+        isReady: () => mongoose.connection.readyState === 1 && !backupMaintenance.isActive(),
+      });
+      tenantAutomationWorker.start();
+    }
     if (!saasGateway.enabled) {
       startInventoryReservationExpirationJob();
       startBillingInvoiceRecoveryJob();
@@ -519,6 +529,7 @@ mongoose
     clearInterval(shippingWebhookRecoveryTimer);
     orderPostCommitOutboxWorker?.stop();
     selectionRetentionWorker?.stop();
+    tenantAutomationWorker?.stop();
     if (httpServer) await new Promise(resolve => httpServer.close(resolve));
     await mongoose.disconnect().catch(() => {});
     process.exitCode = 1;

@@ -22,6 +22,15 @@ function validateRegistration(input) {
 }
 
 function createRegistryService({ connection, Tenant, Membership }) {
+  async function listAutomationTenants(after) {
+    if (after !== undefined && (typeof after !== 'string' || !TENANT_ID.test(after))) throw new TenantAccessError('INVALID_AUTOMATION_CURSOR', 'Cursor inválido.', 400);
+    const rows = await Tenant.find({ status: { $in: ['preparing', 'active'] }, ...(after ? { _id: { $gt: after } } : {}) })
+      .select('_id').sort({ _id: 1 }).limit(51).lean();
+    return { tenantIds: rows.slice(0, 50).map(row => row._id), nextCursor: rows.length > 50 ? rows[49]._id : null };
+  }
+  async function assertAutomationTenant(tenantId) {
+    if (!TENANT_ID.test(tenantId || '') || !await Tenant.exists({ _id: tenantId, status: { $in: ['preparing', 'active'] } })) throw new TenantAccessError('TENANT_ACCESS_DENIED');
+  }
   function requireActor(userId) {
     if (!USER_ID.test(userId || '')) throw new TenantAccessError('AUTHENTICATED_USER_REQUIRED', 'Inicia sesión.', 401);
   }
@@ -100,7 +109,7 @@ function createRegistryService({ connection, Tenant, Membership }) {
     return { tenantId, members: rows.filter(row => row.role !== 'owner' || row.userId === tenant.ownerUserId).map(row => ({ userId: row.userId, role: row.role })) };
   }
 
-  return { registerTenant, listTenants, getTenantContext, listMemberships, getCustomerDirectory };
+  return { registerTenant, listTenants, getTenantContext, listMemberships, getCustomerDirectory, listAutomationTenants, assertAutomationTenant };
 }
 
 module.exports = { createRegistryService, validateRegistration };

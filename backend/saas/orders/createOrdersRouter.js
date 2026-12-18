@@ -13,6 +13,7 @@ const { tenantPermissions, applyTenantAdminScope } = require('../catalog/tenantA
 const { initializeCatalog } = require('../catalog/catalogInitialization');
 const { TenantAccessError } = require('../../../shared/saas/tenantContext.cjs');
 
+const { automationEnabled } = require('../automation/config');
 const ID = '[a-fA-F0-9]{24}';
 const ORDER_ROUTES = [
   ['GET', /^\/admin$/], ['GET', /^\/admin\/operational-alerts$/],
@@ -60,7 +61,7 @@ function createOrdersRouter() {
   }));
   router.get('/context', async (req, res) => res.json({ tenant: req.tenantSummary,
     catalogReady: Boolean(await State.exists({})), ordersReady: true, commercialReady: false,
-    capabilities: { manualPayments: manualPaymentsTenancyEnabled(), postPaymentAutomation: false },
+    capabilities: { manualPayments: manualPaymentsTenancyEnabled(), postPaymentAutomation: false, durableAutomation: automationEnabled() },
     profile: { id: req.adminUserId, adminRole: req.tenantContext.role, actualRole: req.tenantContext.role,
       roleRef: null, permissions: tenantPermissions(req.tenantContext), branches: req.tenantBranches, defaultBranch: req.adminDefaultBranch } }));
   router.post('/initialize', async (req, res) => {
@@ -85,6 +86,7 @@ function createOrdersRouter() {
     const result = await require('../../services/inventoryReservationService').expireInventoryReservations();
     res.json({ ok: true, expired: result.count });
   });
+  if (automationEnabled()) router.use('/automation', require('../automation/createAutomationRouter').createAutomationRouter());
   router.use('/records', operationGate(ORDER_ROUTES, '/api/orders'), require('../../routes/orders'));
   router.use('/carts', operationGate(CART_ROUTES, '/api/cart/admin'), require('../../routes/cartAdminRoutes'));
   router.use('/geo', (req, res, next) => req.method === 'GET' ? next() : res.sendStatus(405), require('../../routes/geo'));

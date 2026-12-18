@@ -14,13 +14,14 @@ vi.mock('../../lib/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patch:
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, adminToken: 'cookie-session', authLoading: false,
   adminUser: { id: authState.id, role: 'owner', adminRole: 'owner', permissions: ['*'] } }) }));
 const tenantA = '11111111-1111-4111-8111-111111111111', tenantB = '22222222-2222-4222-8222-222222222222';
-let permissions;
+let permissions, scopedCapabilities;
 beforeEach(() => {
-  vi.resetAllMocks(); authState.id = 'owner-a'; permissions = ['orders:view', 'orders:create', 'orders:notes', 'orders:status', 'branches:view', 'carts:view'];
+  vi.resetAllMocks(); authState.id = 'owner-a'; scopedCapabilities = {}; permissions = ['orders:view', 'orders:create', 'orders:notes', 'orders:status', 'branches:view', 'carts:view'];
   api.get.mockImplementation(async url => {
     const id = url.includes(tenantA) ? tenantA : tenantB, name = id === tenantA ? 'A' : 'B';
-    if (url.endsWith('/context')) return { data: { tenant: { id, name: `Negocio ${name}` }, ordersReady: true, catalogReady: true,
+    if (url.endsWith('/context')) return { data: { tenant: { id, name: `Negocio ${name}` }, ordersReady: true, catalogReady: true, capabilities: scopedCapabilities,
       profile: { adminRole: 'owner', actualRole: 'owner', permissions, branches: [] } } };
+    if (url.endsWith('/automation')) return { data: { data: { maintenance: null, totals: [] } } };
     if (url.endsWith('/branches')) return { data: { data: [] } };
     if (url.endsWith('/records/admin')) return { data: { data: [{ _id: `pedido-${name}`, orderNumber: `PEDIDO-${name}`, customer: { name: `Comprador ${name}` }, total: 25000, status: 'pending', createdAt: '2026-01-01' }], total: 1, totalPages: 1 } };
     if (url.endsWith('/carts/summary')) return { data: { cartsWithProducts: 1 } };
@@ -106,4 +107,13 @@ it('cambiar de identidad en el mismo negocio vuelve a validar el perfil y borra 
   expect(pending.aborted).toBe(true);
   expect(api.get.mock.calls.filter(([url]) => url.endsWith('/context'))).toHaveLength(2);
   resolve({ data: { private: 'Operador anterior' } });
+});
+
+it('Pedidos muestra el estado automático con permiso de consulta aunque no permita crear pedidos', async () => {
+  permissions = ['orders:view']; scopedCapabilities = { durableAutomation: true };
+  render(<MemoryRouter><Orders tenantId={tenantA} /></MemoryRouter>);
+  await screen.findByText('Reservas vencidas: Esperando primera ejecución.');
+  expect(screen.queryByRole('button', { name: /Pedido pendiente de pago/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Reanudar proceso' })).not.toBeInTheDocument();
+  expect(api.get.mock.calls.every(([url]) => url.startsWith(`/api/saas/tenants/${tenantA}/orders/`))).toBe(true);
 });

@@ -69,6 +69,11 @@ function createTenantWorkspaceApi(tenantId, transport, namespace, routes) {
     patch: (url, data, options) => request('patch', url, data, options),
     getContext: () => request('get', '/context', undefined, {}, true),
     initialize: () => request('post', '/initialize', {}, {}, true),
+    getAutomation: options => request('get', '/automation', undefined, options, true),
+    retryAutomation: id => {
+      if (!/^[a-f\d]{24}$/.test(id || '')) throw new Error('Tarea inválida.');
+      return request('post', `/automation/${id}/retry`, {}, {}, true);
+    },
     expireReservations: () => request('post', '/reservations/expire', {}, {}, true),
     async upload(file, options) {
       const form = new FormData(); form.append('image', file);

@@ -13,6 +13,7 @@ function createRegistryModels(connection) {
     ownerUserId: { type: String, required: true, immutable: true, match: USER_ID },
     status: { type: String, enum: ['preparing', 'active', 'suspended'], default: 'preparing', required: true },
   }, schemaOptions);
+  tenantSchema.index({ status: 1, _id: 1 }, { name: 'saas_tenants_automation_v1' });
   tenantSchema.index({ slug: 1 }, { name: 'saas_tenants_slug_v1', unique: true });
   tenantSchema.index({ ownerUserId: 1, createdAt: -1 }, { name: 'saas_tenants_owner_v1' });
 

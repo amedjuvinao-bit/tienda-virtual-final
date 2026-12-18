@@ -8,7 +8,7 @@
     "indexes:plan": "node scripts/indexes.js --plan",
     "indexes:apply": "node scripts/indexes.js --apply",
     "indexes:verify": "node scripts/indexes.js --verify",
-    "test": "node --test test/tenantContext.test.js test/serviceRequest.test.js test/app.test.js",
+    "test": "node --test test/tenantContext.test.js test/serviceRequest.test.js test/app.test.js test/automation.test.js",
     "test:integration": "node --test test/registry.integration.test.js"
   },
   "dependencies": {
