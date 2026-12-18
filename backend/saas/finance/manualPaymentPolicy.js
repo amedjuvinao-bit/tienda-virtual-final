@@ -58,6 +58,6 @@ function deferTenantManualEffects(order) {
 }
 function deferredManualPaymentResult(result, order) {
   return { confirmed: result.duplicate !== true, duplicate: result.duplicate === true, order,
-    postCommit: { status: 'deferred', scheduled: false, code: DEFERRED_CODE }, postCommitWarning: null };
+    postCommit: { status: 'deferred', scheduled: false, code: DEFERRED_CODE, ...(require('../factus/policy').factusEnabled() ? { fiscalTasks: 'tenant_pending' } : {}) }, postCommitWarning: null };
 }
 module.exports = { assertManualPaymentTenantActor, assertTenantManualOrder, deferTenantManualEffects, deferredManualPaymentResult, DEFERRED_CODE };

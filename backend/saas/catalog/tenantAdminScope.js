@@ -11,7 +11,8 @@ function tenantPermissions(context) {
     .flatMap(module => module.permissions.map(permission => permission.key)).concat(['branches:view', 'branches:create', 'media:upload'],
       require('../orders/orderScope').ordersTenancyEnabled() ? require('../orders/orderScope').ORDER_PERMISSIONS : [],
       require('../finance/financeScope').financeTenancyEnabled() ? require('../finance/financeScope').FINANCE_PERMISSIONS : [],
-      require('../finance/manualPaymentScope').manualPaymentsTenancyEnabled() ? require('../finance/manualPaymentScope').MANUAL_PAYMENT_PERMISSIONS : []);
+      require('../finance/manualPaymentScope').manualPaymentsTenancyEnabled() ? require('../finance/manualPaymentScope').MANUAL_PAYMENT_PERMISSIONS : [],
+      require('../factus/policy').factusEnabled() ? require('../finance/financeScope').FACTUS_PERMISSIONS : []);
 }
 
 function applyTenantAdminScope(req) {

@@ -343,7 +343,9 @@
     "test:saas-manual-payments": "node --test test/tenantManualPaymentsGuards.test.js",
     "test:saas-manual-payments-integration": "node --test test/tenantManualPayments.integration.test.js",
     "test:saas-automation": "node --test test/tenantAutomationGuards.test.js",
-    "test:saas-automation-integration": "node --test test/tenantAutomation.integration.test.js"
+    "test:saas-automation-integration": "node --test test/tenantAutomation.integration.test.js",
+    "test:saas-factus": "node --test test/tenantFactusGuards.test.js",
+    "test:saas-factus-integration": "node --test test/tenantFactus.integration.test.js"
   },
   "keywords": [],
   "author": "",

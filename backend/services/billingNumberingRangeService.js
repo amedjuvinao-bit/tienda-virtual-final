@@ -207,7 +207,7 @@ function rangeDocumentName(range = {}, fallback = '') {
   );
 }
 
-function normalizeFactusRange(range = {}, expectedDocument = '') {
+function normalizeFactusRange(range = {}, expectedDocument = '', { today = todayIso() } = {}) {
   const id = positiveInteger(range?.id || range?.numbering_range_id);
   const from = positiveInteger(range?.from ?? range?.range_from);
   const to = positiveInteger(range?.to ?? range?.range_to);
@@ -218,7 +218,7 @@ function normalizeFactusRange(range = {}, expectedDocument = '') {
   const document = rangeDocumentCode(range, expectedDocument);
   const active = toBoolean(range?.is_active, true);
   const expiredByFlag = toBoolean(range?.is_expired, false);
-  const expiredByDate = Boolean(endDate && endDate < todayIso());
+  const expiredByDate = Boolean(endDate && endDate < today);
   const isCreditNote = document === FACTUS_RANGE_DOCUMENTS.creditNote;
   const exhausted = Boolean(!isCreditNote && to > 0 && current > to);
   const validInvoiceBounds = from > 0 && to >= from && current >= from;

@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ReceiptText } from 'lucide-react';
 
+import TenantFactusPanel from '../tenancy/TenantFactusPanel';
 import { TenantFinanceProvider } from '../tenancy/TenantCatalogProvider';
 import { useFinanceWorkspace } from '../tenancy/useFinanceApi';
 import FacturacionSection from '../configuracion/sections/FacturacionSection';
@@ -72,6 +73,7 @@ function BillingWorkspace() {
 
   return (
     <div className="billing-admin-page mx-auto grid max-w-7xl gap-5 p-3 md:p-5">
+      {finance?.capabilities?.factusSandbox && <TenantFactusPanel />}
       <section className="billing-admin-shell overflow-hidden rounded-[32px] border shadow-sm" style={{ background: 'var(--admin-card-bg)', borderColor: 'var(--admin-card-border)', color: 'var(--admin-card-text)' }}>
         <div className="admin-module-hero flex flex-col gap-4 border-b p-5 md:flex-row md:items-center md:justify-between md:p-6" style={{ borderColor: 'var(--admin-card-border)' }}>
           <ActiveIcon className="admin-module-hero__watermark" aria-hidden="true" />
@@ -111,7 +113,7 @@ function BillingWorkspace() {
           </nav>
         </div>
 
-        <div className="billing-admin-content p-5 md:p-6">{finance && <p role="status" className="mb-4 text-sm">Consulta de {finance.tenant.name}. La emisión, sincronización y los documentos oficiales se habilitarán al completar la conexión fiscal del negocio.</p>}{renderContent()}</div>
+        <div className="billing-admin-content p-5 md:p-6">{finance && <p role="status" className="mb-4 text-sm">Consulta de {finance.tenant.name}. {finance.capabilities?.factusSandbox ? 'El resumen y los documentos de esta sección corresponden al entorno guardado en Factus.' : 'La emisión, sincronización y los documentos oficiales se habilitarán al completar la conexión fiscal del negocio.'}</p>}{renderContent()}</div>
       </section>
     </div>
   );
