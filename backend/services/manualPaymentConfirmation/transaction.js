@@ -1,5 +1,7 @@
 'use strict';
 
+const { catalogTenancyEnabled } = require('../../saas/catalog/tenantPersistence');
+const { assertManualPaymentTenantActor, assertTenantManualOrder, deferTenantManualEffects, deferredManualPaymentResult } = require('../../saas/finance/manualPaymentPolicy');
 const mongoose = require('mongoose');
 
 const Order = require('../../models/Order');
@@ -337,6 +339,7 @@ function createManualPaymentConfirmationService({
     assertOrderAwaitsManualPayment(order);
     assertExactPayment(order, request);
     const confirmedAt = now();
+    await assertTenantManualOrder(order, { session, now: confirmedAt });
     const created = await ManualPaymentConfirmationModel.create(
       [evidenceDocument({ order, request, actor, fingerprint, confirmedAt })],
       { session }
@@ -352,6 +355,7 @@ function createManualPaymentConfirmationService({
         : null;
     const previousStatus = cleanText(order.status, 40).toLowerCase();
     setPaymentFacts(order, evidence, inventory.status, previousStatus);
+    deferTenantManualEffects(order);
     await order.save({ session });
     await customerStatsApplier(order, { session });
     await createCanonicalEvents({
@@ -381,6 +385,7 @@ function createManualPaymentConfirmationService({
     const request = normalizeManualPaymentRequest(payment);
     const safeActor = normalizeActor(actor);
     const fingerprint = buildRequestFingerprint(safeOrderId, request);
+    assertManualPaymentTenantActor(safeActor);
     const session = await mongooseAdapter.startSession();
     let transactionResult;
 
@@ -405,6 +410,7 @@ function createManualPaymentConfirmationService({
       OrderModel.findById(transactionResult.orderId),
       { lean: true }
     );
+    if (catalogTenancyEnabled()) return { ...deferredManualPaymentResult(transactionResult, order), evidence: serializeEvidence(transactionResult.evidence) };
     // El pago y la evidencia ya son durables. Factus y la entrega se ejecutan
     // fuera de la respuesta HTTP; el worker post-pago reintenta estados pendientes
     // si este proceso termina o algún proveedor falla.

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOrdersApi } from '../../../../tenancy/useOrdersApi';
 import {
+  buildManualPaymentConfirmationNotice,
   canConfirmManualPaymentForOrder,
   createManualPaymentForm,
   getManualPaymentErrorMessage,
@@ -31,6 +32,10 @@ export default function useOrderManualPaymentConfirmation({
   const [form, setForm] = useState(() => createManualPaymentForm(order));
 
   activeRef.current = { open, orderId };
+  useEffect(() => {
+    activeRef.current = { open, orderId };
+    return () => { activeRef.current = { open: false, orderId: '' }; requestRef.current += 1; };
+  }, [open, orderId]);
 
   useEffect(() => {
     requestRef.current += 1;
@@ -96,14 +101,7 @@ export default function useOrderManualPaymentConfirmation({
       }
       if (!isCurrent(targetOrderId, requestId)) return { ignored: true };
 
-      const postCommitWarning = data?.postCommitWarning?.message;
-      showToast?.({
-        type: postCommitWarning ? 'warning' : data?.duplicate ? 'info' : 'success',
-        title: data?.duplicate ? 'Pago ya confirmado' : 'Pago manual confirmado',
-        message: postCommitWarning || (data?.duplicate
-          ? 'La misma evidencia ya estaba registrada; no se duplicó ninguna operación.'
-          : 'El pago quedó registrado. La facturación se procesará en segundo plano según la configuración de la sede.'),
-      });
+      showToast?.(buildManualPaymentConfirmationNotice(data));
       setForm((current) => ({ ...current, verified: false }));
       return data;
     } catch (error) {
@@ -162,7 +160,7 @@ export default function useOrderManualPaymentConfirmation({
         setSubmitting(false);
       }
     }
-  }, [eligible, fetchTimeline, form, isCurrent, order, orderId, showToast, synchronizeAfterMutation]);
+  }, [api, eligible, fetchTimeline, form, isCurrent, order, orderId, showToast, synchronizeAfterMutation]);
 
   return {
     eligible,

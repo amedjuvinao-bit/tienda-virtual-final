@@ -3,6 +3,7 @@ const express = require('express');
 const State = require('../../models/TenantCatalogState');
 const { runWithTenant, catalogTenancyEnabled } = require('../catalog/tenantPersistence');
 const { ordersTenancyEnabled } = require('../orders/orderScope');
+const { manualPaymentsTenancyEnabled } = require('./manualPaymentScope');
 const { financeTenancyEnabled } = require('./financeScope');
 const { applyTenantAdminScope, tenantPermissions } = require('../catalog/tenantAdminScope');
 const { initializeCatalog } = require('../catalog/catalogInitialization');
@@ -23,7 +24,7 @@ function createFinanceRouter() {
     } catch (error) { next(error); }
   }));
   router.get('/context', async (req, res) => res.json({ tenant: req.tenantSummary, catalogReady: Boolean(await State.exists({})), financeReady: true,
-    commercialReady: false, capabilities: { paymentConfiguration: 'sandbox_draft', payments: 'read', billing: 'read', settlement: false, emission: false, webhooks: false },
+    commercialReady: false, capabilities: { manualPaymentConfirmation: manualPaymentsTenancyEnabled(), paymentConfiguration: 'sandbox_draft', payments: 'read', billing: 'read', settlement: false, emission: false, webhooks: false },
     profile: { id: req.adminUserId, adminRole: req.tenantContext.role, actualRole: req.tenantContext.role, roleRef: null, permissions: tenantPermissions(req.tenantContext), branches: [] } }));
   router.post('/initialize', async (req, res) => {
     if (Object.keys(req.body || {}).length) throw new TenantAccessError('INVALID_CATALOG_INITIALIZATION', 'No se requieren datos adicionales.', 400);

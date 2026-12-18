@@ -1,5 +1,6 @@
 // frontend/src/admin/orders/components/orderDetail/OrderDetailPaymentPanel.jsx
 
+import { useOrdersWorkspace } from '../../../tenancy/useOrdersApi';
 import { ORDER_DETAIL_THEME } from './orderDetailTheme';
 import {
   fmtDate,
@@ -30,6 +31,7 @@ export default function OrderDetailPaymentPanel({
   manualPaymentConfirmation,
   onEditBilling,
 }) {
+  const tenantScope = useOrdersWorkspace();
   const exchange = getOrderExchangeInfo(order);
   const payment = getPaymentInfo(order);
   const paymentComplete = getPaymentState(order).complete;
@@ -55,7 +57,7 @@ export default function OrderDetailPaymentPanel({
   const invoiceStatus = String(order?.invoiceAutomation?.status || '').toLowerCase();
   const invoiceRetrying = invoiceStatus === 'failed' &&
     !String(order?.electronicInvoice?.status || '').trim();
-  const invoiceInProgress = paymentComplete && !invoiceIssue &&
+  const invoiceInProgress = !tenantScope && paymentComplete && !invoiceIssue &&
     ['pending', 'scheduling'].includes(invoiceStatus) &&
     !['accepted', 'validated'].includes(String(order?.electronicInvoice?.status || '').toLowerCase());
 
@@ -182,6 +184,9 @@ export default function OrderDetailPaymentPanel({
       </div>
 
       <OrderManualPaymentEvidence order={order} />
+      {tenantScope && <p role="status" style={{ margin: '12px 0', color: ORDER_DETAIL_THEME.mutedText, fontSize: 13 }}>
+        Este registro confirma el pago recibido y la venta del negocio. La facturación y los envíos automáticos están pendientes de habilitación.
+      </p>}
       {invoiceInProgress ? (
         <div role="status" style={{ marginTop: 16, padding: 16, borderRadius: 16, border: `1px solid ${ORDER_DETAIL_THEME.cardBorder}`, background: ORDER_DETAIL_THEME.inputBg }}>
           <strong style={{ display: 'block', fontSize: 14 }}>Facturación en proceso</strong>

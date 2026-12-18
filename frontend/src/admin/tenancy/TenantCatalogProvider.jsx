@@ -56,7 +56,7 @@ function ScopedCatalog({ tenantId, children, workspace: kind }) {
   const { api, context } = workspace;
   if (!context.catalogReady) return <section className="admin-card"><p>Prepara el catálogo de {context.tenant.name} para comenzar a registrar productos y existencias.</p>
     {context.profile.adminRole === 'owner' ? <button type="button" disabled={busy} onClick={prepare}>{busy ? 'Preparando…' : 'Preparar catálogo'}</button> : <p>El propietario debe preparar el catálogo antes de comenzar.</p>}</section>;
-  return <TenantCatalogContext.Provider value={{ api, workspace: kind, cartAdminApi: workspace.cartAdminApi, profile: context.profile, tenant: context.tenant,
+  return <TenantCatalogContext.Provider value={{ api, workspace: kind, cartAdminApi: workspace.cartAdminApi, profile: context.profile, tenant: context.tenant, capabilities: context.capabilities || {},
     billingApi: workspace.billingApi, paymentSettingsApi: workspace.paymentSettingsApi, customersApi: workspace.customersApi, subscriptionsApi: workspace.subscriptionsApi }}>{children}</TenantCatalogContext.Provider>;
 }
 

@@ -79,6 +79,10 @@ for (const definition of MANUAL_PAYMENT_CONFIRMATION_INDEX_DEFINITIONS) {
   );
 }
 
+const { installManualPaymentScope, finalizeManualPaymentIndexes } = require('../saas/finance/manualPaymentScope');
+installManualPaymentScope(ManualPaymentConfirmationSchema);
+finalizeManualPaymentIndexes(ManualPaymentConfirmationSchema);
+
 module.exports =
   mongoose.models.ManualPaymentConfirmation ||
   mongoose.model(
