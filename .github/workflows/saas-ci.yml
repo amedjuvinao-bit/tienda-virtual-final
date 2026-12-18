@@ -41,6 +41,7 @@ jobs:
           npm --prefix backend run test:saas-orders
           npm --prefix backend run test:saas-finance
           npm --prefix backend run test:saas-manual-payments
+          npm --prefix backend run test:saas-automation
           npm --prefix frontend run test:tenant-catalog
           npm --prefix frontend run build
           npm --prefix backend run test:admin-session-security
@@ -83,6 +84,10 @@ jobs:
         env:
           SAAS_MANUAL_PAYMENTS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/saas_manual_payments_test_ci?replicaSet=rs0
         run: npm --prefix backend run test:saas-manual-payments-integration
+      - name: Probar tareas automáticas por negocio, reinicios y permisos internos
+        env:
+          SAAS_MANUAL_PAYMENTS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/saas_manual_payments_test_jobs?replicaSet=rs0
+        run: npm --prefix backend run test:saas-automation-integration
       - name: Verificar que los dos contenedores incluyen el gateway y el contrato compartido
         run: |
           docker build --file deploy/saas.Dockerfile --tag tienda-saas-ci .
@@ -94,6 +99,7 @@ jobs:
           docker run --rm --env SAAS_ENABLED=true --env SAAS_CATALOG_ENABLED=true --env SAAS_CUSTOMERS_ENABLED=true --env SAAS_ORDERS_ENABLED=true --entrypoint node tienda-commerce-saas-ci -e "require('./saas/orders/createOrdersRouter').createOrdersRouter()"
           docker run --rm --env SAAS_ENABLED=true --env SAAS_CATALOG_ENABLED=true --env SAAS_CUSTOMERS_ENABLED=true --env SAAS_ORDERS_ENABLED=true --env SAAS_FINANCE_ENABLED=true --entrypoint node tienda-commerce-saas-ci -e "require('./saas/finance/createFinanceRouter').createFinanceRouter()"
           docker run --rm --env SAAS_ENABLED=true --env SAAS_CATALOG_ENABLED=true --env SAAS_CUSTOMERS_ENABLED=true --env SAAS_ORDERS_ENABLED=true --env SAAS_FINANCE_ENABLED=true --env SAAS_MANUAL_PAYMENTS_ENABLED=true --entrypoint node tienda-commerce-saas-ci -e "require('./saas/orders/createOrdersRouter').createOrdersRouter(); require('./models/ManualPaymentConfirmation')"
+          docker run --rm --env SAAS_ENABLED=true --env SAAS_CATALOG_ENABLED=true --env SAAS_CUSTOMERS_ENABLED=true --env SAAS_ORDERS_ENABLED=true --env SAAS_FINANCE_ENABLED=true --env SAAS_MANUAL_PAYMENTS_ENABLED=true --env SAAS_AUTOMATION_ENABLED=true --entrypoint node tienda-commerce-saas-ci -e "require('./saas/orders/createOrdersRouter').createOrdersRouter(); require('./saas/automation/worker'); require('./models/TenantAutomationTask')"
       - name: Detener la base desechable
         if: always()
         run: docker rm --force saas-mongo || true

@@ -358,6 +358,7 @@ function createManualPaymentConfirmationService({
     deferTenantManualEffects(order);
     await order.save({ session });
     await customerStatsApplier(order, { session });
+    await require('../../saas/automation/paymentOutbox').enqueuePaymentTasks(order, evidence, session);
     await createCanonicalEvents({
       OrderEventModel,
       order,

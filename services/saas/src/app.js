@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
 const { verifyServiceRequest, validateServiceSecret } = require('../../../shared/saas/serviceRequest.cjs');
 const { TenantAccessError } = require('../../../shared/saas/tenantContext.cjs');
+const { verifyAutomationRequest } = require('../../../shared/saas/automationRequest.cjs');
 
 function createSaasApp({ registry, secret, isReady = () => true, now = Date.now }) {
   validateServiceSecret(secret);
@@ -14,6 +15,21 @@ function createSaasApp({ registry, secret, isReady = () => true, now = Date.now 
   app.get('/healthz', (req, res) => res.status(isReady() ? 200 : 503).json({ ok: isReady() }));
   app.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false }));
   app.use(express.json({ limit: '16kb', verify: (req, res, buffer) => { req.rawBody = buffer; } }));
+  app.use('/v1/automation', (req, res, next) => {
+    try {
+      const authorization = req.get('authorization') || '';
+      if (!authorization.startsWith('Bearer ')) throw new Error('TOKEN_REQUIRED');
+      verifyAutomationRequest({ jwt, secret, token: authorization.slice(7), method: req.method,
+        path: req.originalUrl, body: req.rawBody || '', now });
+      if (!isReady()) return res.status(503).json({ error: 'SAAS_UNAVAILABLE' });
+      next();
+    } catch { res.status(401).json({ error: 'SERVICE_AUTH_REQUIRED' }); }
+  });
+  app.get('/v1/automation/tenants', async (req, res) => res.json(await registry.listAutomationTenants(req.query.after)));
+  app.get('/v1/automation/tenants/:tenantId/permit', async (req, res) => {
+    await registry.assertAutomationTenant(req.params.tenantId);
+    res.json({ tenantId: req.params.tenantId, expiresAt: new Date(now() + 30_000).toISOString() });
+  });
   app.use((req, res, next) => {
     try {
       const authorization = req.get('authorization') || '';

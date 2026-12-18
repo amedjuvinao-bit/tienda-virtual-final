@@ -119,6 +119,7 @@ test('Confirmación manual transaccional por negocio', { skip: !testUri, timeout
     customers: await Customer.find().select('stats').sort({ _id: 1 }).lean(),
     evidence: await Evidence.countDocuments(), sales: await Movement.countDocuments({ type: 'sale_out' }),
     events: await Event.countDocuments({ type: 'manual_payment_confirmed' }), invoices: await Invoice.countDocuments(),
+    tasks: process.env.SAAS_AUTOMATION_ENABLED === 'true' ? await require('../models/TenantAutomationTask').countDocuments() : 0,
   }));
   await t.test('prepara dos negocios y concede el permiso solo al propietario o administrador del negocio', async () => {
     const context = expectStatus(await request(actorA, tenantA, '/context'), 200);
@@ -296,6 +297,7 @@ test('Confirmación manual transaccional por negocio', { skip: !testUri, timeout
     finally { await Evidence.collection.deleteOne({ _id: old.insertedId }); }
     assert.equal((await catalogIndexPlan()).ready, true);
   });
+  if (process.env.SAAS_AUTOMATION_ENABLED === 'true') await require('./helpers/tenantAutomationScenarios')({ t, scoped, contextA, contextB, tenantA, tenantB, actorA, actorB, member, registryModels, secret, serviceServer, newOrder, confirm, paymentFor, expectStatus, request, facts, Order, Reservation, Stock, Evidence, Event, Audit });
   await t.test('el backend real inicia los pagos manuales y bloquea las rutas globales y los demás módulos', async () => {
     const { spawn } = require('node:child_process'); const path = require('node:path'); const net = require('node:net');
     const socket = net.createServer(); await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));

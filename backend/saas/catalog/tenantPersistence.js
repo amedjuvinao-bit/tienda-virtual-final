@@ -2,12 +2,19 @@
 
 const { AsyncLocalStorage, AsyncResource } = require('node:async_hooks');
 const { TENANT_ID, TenantAccessError, requireTenantContext } = require('../../../shared/saas/tenantContext.cjs');
+const { requireAutomationContext } = require('../../../shared/saas/automationContext.cjs');
 const storage = new AsyncLocalStorage();
 const enabled = String(process.env.SAAS_CATALOG_ENABLED || 'false').trim() === 'true';
 
 function catalogTenancyEnabled() { return enabled; }
 function currentTenant() { return requireTenantContext(storage.getStore()); }
 function runWithTenant(context, callback) { return storage.run(requireTenantContext(context), async () => await callback()); }
+function runWithAutomation(context, callback) { return storage.run(requireAutomationContext(context), async () => await callback()); }
+function persistenceTenant() {
+  const context = storage.getStore();
+  if (context?.principal === 'commerce-automation') return requireAutomationContext(context);
+  return requireTenantContext(context);
+}
 function bindTenantCallback(callback) { return enabled ? AsyncResource.bind(callback) : callback; }
 
 function checkScopeFields(value, tenantId) {
@@ -31,14 +38,14 @@ function counterKey(value, context) {
 }
 
 function scopeFilter(filter, modelName) {
-  const context = currentTenant();
+  const context = persistenceTenant();
   checkScopeFields(filter, context.tenantId);
   if (modelName === 'Counter' && filter._id !== undefined) filter = { ...filter, _id: counterKey(filter._id, context) };
   return { $and: [{ tenantId: context.tenantId }, filter] };
 }
 
 function scopeDocument(document, modelName) {
-  const context = currentTenant();
+  const context = persistenceTenant();
   if (document.tenantId && document.tenantId !== context.tenantId) throw new TenantAccessError('TENANT_SCOPE_OVERRIDE');
   if (document.isNew === false && !document.tenantId) throw new TenantAccessError('UNMIGRATED_TENANT_DOCUMENT');
   document.tenantId = context.tenantId;
@@ -47,7 +54,7 @@ function scopeDocument(document, modelName) {
 }
 
 function scopeUpdate(update, modelName, { upsert = false } = {}) {
-  const context = currentTenant();
+  const context = persistenceTenant();
   if (!update) throw new TenantAccessError('TENANT_UPDATE_UNSUPPORTED');
   if (Array.isArray(update)) {
     if (upsert) throw new TenantAccessError('TENANT_UPDATE_UNSUPPORTED');
@@ -81,7 +88,7 @@ function scopeUpdate(update, modelName, { upsert = false } = {}) {
 }
 
 function scopePipeline(stages, prepend = true, lookups = []) {
-  const { tenantId } = currentTenant();
+  const { tenantId } = persistenceTenant();
   const forbidden = new Set(['$unionWith', '$graphLookup', '$out', '$merge', '$documents', '$search', '$searchMeta', '$geoNear', '$collStats', '$indexStats', '$currentOp', '$changeStream']);
   for (const stage of stages) {
     if (!stage || Object.keys(stage).length !== 1 || forbidden.has(Object.keys(stage)[0])) throw new TenantAccessError('TENANT_PIPELINE_UNSUPPORTED');
@@ -115,7 +122,7 @@ function installTenantScope(schema, { modelName, lookups = [] }) {
   schema.pre('aggregate', function () { scopePipeline(this.pipeline(), true, lookups); });
   schema.pre('insertMany', function (documents) { for (const doc of documents) scopeDocument(doc, modelName); });
   schema.pre('bulkWrite', function (operations) {
-    currentTenant();
+    persistenceTenant();
     for (const operation of operations) {
       const [name] = Object.keys(operation);
       const value = operation[name];
@@ -152,4 +159,4 @@ function finalizeTenantIndexes(schema, { singleton = false } = {}) {
   schema.index({ tenantId: 1 }, { name: 'tenant_scope_v1', ...(singleton ? { unique: true } : {}) });
 }
 
-module.exports = { catalogTenancyEnabled, currentTenant, runWithTenant, bindTenantCallback, installTenantScope, finalizeTenantIndexes };
+module.exports = { catalogTenancyEnabled, currentTenant, runWithTenant, runWithAutomation, bindTenantCallback, installTenantScope, finalizeTenantIndexes };

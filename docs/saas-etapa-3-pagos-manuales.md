@@ -58,8 +58,10 @@ incompatibles requieren migración revisada; no se reasignan ni eliminan al arra
 La confirmación guarda las etapas de factura y cumplimiento como pendientes,
 con `outcomeCode=TENANT_POST_PAYMENT_NOT_READY`. No agenda su procesador global.
 La respuesta informa `postCommit.status=deferred` y `scheduled=false`; la consulta
-del pedido presenta la factura como diferida. No significa que se haya enviado
-un trabajo a una cola o que exista una factura generada.
+del pedido presenta la factura como diferida. Con `SAAS_AUTOMATION_ENABLED=false` no se registra una tarea adicional.
+La extensión de [procesos automáticos](saas-etapa-3-procesos-automaticos.md)
+añade tareas durables bloqueadas cuando se habilita expresamente; ninguna de
+estas respuestas significa que exista una factura generada.
 
 Factus, emisión y documentos oficiales, logística, correo, reembolsos y trabajos
 automáticos por negocio permanecen para sus bloques correspondientes.

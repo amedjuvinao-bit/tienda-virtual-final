@@ -3,6 +3,8 @@
 const { validateServiceSecret } = require('../../shared/saas/serviceRequest.cjs');
 
 function readSaasGatewayConfig(environment = process.env) {
+  const automationFlag = String(environment.SAAS_AUTOMATION_ENABLED || 'false').trim();
+  if (!['true', 'false'].includes(automationFlag) || (automationFlag === 'true' && String(environment.SAAS_MANUAL_PAYMENTS_ENABLED || 'false').trim() !== 'true')) throw new Error('SAAS_AUTOMATION_ENABLED requiere SAAS_MANUAL_PAYMENTS_ENABLED=true.');
   const flag = String(environment.SAAS_ENABLED || 'false').trim();
   const catalogFlag = String(environment.SAAS_CATALOG_ENABLED || 'false').trim();
   const customersFlag = String(environment.SAAS_CUSTOMERS_ENABLED || 'false').trim();
@@ -27,7 +29,7 @@ function readSaasGatewayConfig(environment = process.env) {
   }
   validateServiceSecret(environment.SAAS_SERVICE_SECRET);
   if (environment.SAAS_SERVICE_SECRET === environment.JWT_SECRET) throw new Error('SAAS_SERVICE_SECRET debe ser diferente de JWT_SECRET.');
-  return Object.freeze({ enabled: true, catalogEnabled: catalogFlag === 'true', customersEnabled: customersFlag === 'true', ordersEnabled: ordersFlag === 'true', financeEnabled: financeFlag === 'true', manualPaymentsEnabled: manualPaymentsFlag === 'true', serviceUrl: serviceUrl.origin, secret: environment.SAAS_SERVICE_SECRET });
+  return Object.freeze({ enabled: true, automationEnabled: automationFlag === 'true', catalogEnabled: catalogFlag === 'true', customersEnabled: customersFlag === 'true', ordersEnabled: ordersFlag === 'true', financeEnabled: financeFlag === 'true', manualPaymentsEnabled: manualPaymentsFlag === 'true', serviceUrl: serviceUrl.origin, secret: environment.SAAS_SERVICE_SECRET });
 }
 
 module.exports = { readSaasGatewayConfig };

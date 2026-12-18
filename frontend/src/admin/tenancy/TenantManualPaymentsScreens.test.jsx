@@ -25,7 +25,7 @@ function Detail({ id }) {
 const app = (tenant = A, id = orderIdA) => <TenantOrdersProvider tenantId={tenant}><Detail id={id} /></TenantOrdersProvider>;
 async function fillForm() {
   fireEvent.click(await screen.findByRole('tab', { name: 'Pago manual' }));
-  fireEvent.change(screen.getByLabelText('Referencia del comprobante'), { target: { value: 'COMPROBANTE-001' } });
+  fireEvent.change(await screen.findByLabelText('Referencia del comprobante'), { target: { value: 'COMPROBANTE-001' } });
   fireEvent.change(screen.getByLabelText('Motivo de la confirmación'), { target: { value: 'Transferencia revisada en el banco.' } });
   fireEvent.click(screen.getByRole('checkbox', { name: /Confirmo que verifiqué/ }));
 }

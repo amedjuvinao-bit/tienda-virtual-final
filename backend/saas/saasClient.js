@@ -58,4 +58,4 @@ function createSaasClient({ serviceUrl, secret, fetchImpl = fetch }) {
   };
 }
 
-module.exports = { createSaasClient };
+module.exports = { createSaasClient, readResponse };
