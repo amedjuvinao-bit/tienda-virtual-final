@@ -7,6 +7,7 @@ const requirePermission = require('../../middleware/requirePermission');
 const adminAccessGate = require('../../middleware/adminAccessGate');
 const { runWithTenant, catalogTenancyEnabled } = require('../catalog/tenantPersistence');
 const { customersTenancyEnabled } = require('../customers/customerScope');
+const { manualPaymentsTenancyEnabled } = require('../finance/manualPaymentScope');
 const { ordersTenancyEnabled } = require('./orderScope');
 const { tenantPermissions, applyTenantAdminScope } = require('../catalog/tenantAdminScope');
 const { initializeCatalog } = require('../catalog/catalogInitialization');
@@ -23,6 +24,7 @@ const ORDER_ROUTES = [
   ['PUT', new RegExp(`^/${ID}/tags$`)],
   ['PATCH', new RegExp(`^/${ID}/notes/${ID}$`)], ['DELETE', new RegExp(`^/${ID}/notes/${ID}$`)],
 ];
+if (manualPaymentsTenancyEnabled()) ORDER_ROUTES.push(['POST', new RegExp(`^/${ID}/payments/manual-confirmation$`)]);
 const CART_ROUTES = [
   ['GET', /^\/(?:summary|export)?$/], ['POST', /^\/(?:export|follow-ups)$/],
   ['GET', /^\/[^/]+$/], ['DELETE', /^\/[^/]+$/],
@@ -37,6 +39,7 @@ function operationGate(routes, virtualPath) {
         Object.keys(req.body || {}).some(key => !['branchId', 'customer', 'billing', 'items', 'requestId'].includes(key))) {
       return next(new TenantAccessError('MANUAL_ORDER_FIELDS_UNAVAILABLE', 'Este formulario solo registra el pedido pendiente de pago.', 400));
     }
+    if (req.method === 'POST' && /\/payments\/manual-confirmation$/.test(req.path) && Object.keys(req.body || {}).some(key => !['method', 'reference', 'amount', 'currency', 'reason'].includes(key))) return next(new TenantAccessError('INVALID_MANUAL_PAYMENT_FIELDS', 'Envía únicamente los datos del comprobante y el monto exacto del pedido.', 400));
     req.tenantRoutePath = virtualPath + req.url;
     adminAccessGate(req, res, next);
   };
@@ -57,6 +60,7 @@ function createOrdersRouter() {
   }));
   router.get('/context', async (req, res) => res.json({ tenant: req.tenantSummary,
     catalogReady: Boolean(await State.exists({})), ordersReady: true, commercialReady: false,
+    capabilities: { manualPayments: manualPaymentsTenancyEnabled(), postPaymentAutomation: false },
     profile: { id: req.adminUserId, adminRole: req.tenantContext.role, actualRole: req.tenantContext.role,
       roleRef: null, permissions: tenantPermissions(req.tenantContext), branches: req.tenantBranches, defaultBranch: req.adminDefaultBranch } }));
   router.post('/initialize', async (req, res) => {

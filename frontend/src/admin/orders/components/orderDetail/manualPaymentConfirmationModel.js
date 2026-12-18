@@ -134,3 +134,17 @@ export function getManualPaymentErrorMessage(error) {
   return clean(error?.response?.data?.message) ||
     'No fue posible confirmar el pago manual. Intenta nuevamente.';
 }
+
+export function buildManualPaymentConfirmationNotice(data) {
+  const warning = data?.postCommitWarning?.message;
+  const deferred = data?.postCommit?.status === 'deferred';
+  return {
+    type: warning ? 'warning' : data?.duplicate ? 'info' : 'success',
+    title: data?.duplicate ? 'Pago ya confirmado' : 'Pago manual confirmado',
+    message: warning || (data?.duplicate
+      ? 'La misma evidencia ya estaba registrada; no se duplicó ninguna operación.'
+      : deferred
+        ? 'El pago y el inventario quedaron registrados en este negocio. La facturación y los envíos automáticos están pendientes de habilitación.'
+        : 'El pago quedó registrado. La facturación se procesará en segundo plano según la configuración de la sede.'),
+  };
+}

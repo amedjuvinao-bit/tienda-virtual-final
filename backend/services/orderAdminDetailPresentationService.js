@@ -212,6 +212,7 @@ function presentAdminOrderDetail(
   const presentedOrder = sanitizeAdminOrderDetail(safeOrder);
   const automation = order?.paymentProcessing?.invoice || {};
   const automationStatus = String(automation.status || '').toLowerCase();
+  const deferred = automation.outcomeCode === 'TENANT_POST_PAYMENT_NOT_READY';
   const paid = String(order?.payment?.status || '').toLowerCase() === 'paid';
   const validated = ['accepted', 'validated'].includes(String(invoice?.status || '').toLowerCase()) ||
     invoice?.provider?.isValidated === true;
@@ -220,11 +221,11 @@ function presentAdminOrderDetail(
     ...presentedOrder,
     electronicInvoice: serializeOrderAdminInvoiceSummary(invoice),
     invoiceAutomation: paid && !validated && automationStatus ? {
-      status: automationStatus,
-      reasonCode: automationStatus === 'not_required'
+      status: deferred ? 'deferred' : automationStatus,
+      reasonCode: deferred || automationStatus === 'not_required'
         ? String(automation.outcomeCode || '')
         : '',
-      failureReason: ['failed', 'needs_review'].includes(automationStatus)
+      failureReason: deferred ? 'El pago está confirmado. La facturación por negocio está pendiente de habilitación.' : ['failed', 'needs_review'].includes(automationStatus)
         ? presentInvoiceFailureCode(automation.errorCode, {
           needsReview: automationStatus === 'needs_review',
         })

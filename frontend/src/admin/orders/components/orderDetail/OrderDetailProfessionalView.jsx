@@ -105,7 +105,8 @@ export default function OrderDetailProfessionalView({
   savingCustomerData = false,
 }) {
   const tenantScope = useOrdersWorkspace();
-  const availableTab = tab => tenantScope && ['returns', 'claims', 'payment'].includes(tab) ? 'summary' : tab;
+  const tenantManualPayments = tenantScope?.capabilities?.manualPayments === true && tenantScope.profile.permissions.includes('payments:view');
+  const availableTab = tab => tenantScope && (['returns', 'claims'].includes(tab) || (tab === 'payment' && !tenantManualPayments)) ? 'summary' : tab;
   const auth = useAuth();
   const canViewClaims = !tenantScope && ['owner', 'admin'].includes(getAdminUserRole(auth?.adminUser || auth?.currentAdminUser));
   const [activeTab, setActiveTab] = useState(availableTab(initialTab));
@@ -159,9 +160,9 @@ export default function OrderDetailProfessionalView({
     { id: 'operation', label: 'Operación', icon: OrderDetailIcons.Settings2 },
     { id: 'returns', label: 'Posventa', icon: OrderDetailIcons.RotateCcw },
     ...(canViewClaims ? [{ id: 'claims', label: 'Peticiones y reclamos', icon: OrderDetailIcons.History }] : []),
-    { id: 'payment', label: 'Pago y factura', icon: OrderDetailIcons.WalletCards },
+    { id: 'payment', label: tenantScope ? 'Pago manual' : 'Pago y factura', icon: OrderDetailIcons.WalletCards },
     { id: 'customer', label: 'Cliente e historial', icon: OrderDetailIcons.User },
-  ].filter(tab => !tenantScope || !['returns', 'payment', 'claims'].includes(tab.id));
+  ].filter(tab => !tenantScope || (!['returns', 'claims'].includes(tab.id) && (tab.id !== 'payment' || tenantManualPayments)));
 
   const tabContent = {
     claims: canViewClaims ? <ConsumerCasesPanel key={order?._id} order={order}/> : null,
@@ -219,7 +220,7 @@ export default function OrderDetailProfessionalView({
           canConfirmManualPayment={canConfirmManualPayment}
           manualPaymentConfirmation={manualPaymentConfirmation}
         />
-        <OrderDetailRefundReconciliation
+        {!tenantScope && <OrderDetailRefundReconciliation
           refunds={refunds}
           selectedRecordId={initialTab === 'payment' ? initialRecord : ''}
           loading={refundsLoading}
@@ -229,7 +230,7 @@ export default function OrderDetailProfessionalView({
           canAutomate={canAutomateRefund}
           automatingId={automatingRefundId}
           onAutomate={onAutomateRefund}
-        />
+        />}
       </>
     ),
     customer: (
