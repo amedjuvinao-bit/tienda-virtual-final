@@ -41,7 +41,8 @@ function scopeFilter(filter, modelName) {
   const context = persistenceTenant();
   checkScopeFields(filter, context.tenantId);
   if (modelName === 'Counter' && filter._id !== undefined) filter = { ...filter, _id: counterKey(filter._id, context) };
-  return { $and: [{ tenantId: context.tenantId }, filter] };
+  const fiscal = modelName === 'ElectronicInvoice' ? require('../factus/readScope').invoiceEnvironmentFilter() : null;
+  return { $and: [{ tenantId: context.tenantId }, ...(fiscal ? [fiscal] : []), filter] };
 }
 
 function scopeDocument(document, modelName) {
@@ -119,7 +120,11 @@ function installTenantScope(schema, { modelName, lookups = [] }) {
   for (const method of ['estimatedDocumentCount', 'replaceOne', 'findOneAndReplace']) {
     schema.pre(method, function () { throw new TenantAccessError('TENANT_OPERATION_UNSUPPORTED'); });
   }
-  schema.pre('aggregate', function () { scopePipeline(this.pipeline(), true, lookups); });
+  schema.pre('aggregate', function () {
+    scopePipeline(this.pipeline(), true, lookups);
+    const fiscal = modelName === 'ElectronicInvoice' ? require('../factus/readScope').invoiceEnvironmentFilter() : null;
+    if (fiscal) this.pipeline().unshift({ $match: fiscal });
+  });
   schema.pre('insertMany', function (documents) { for (const doc of documents) scopeDocument(doc, modelName); });
   schema.pre('bulkWrite', function (operations) {
     persistenceTenant();

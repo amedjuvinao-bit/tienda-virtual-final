@@ -89,7 +89,7 @@ jobs:
         env:
           SAAS_MANUAL_PAYMENTS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/saas_manual_payments_test_jobs?replicaSet=rs0
         run: npm --prefix backend run test:saas-automation-integration
-      - name: Probar Factus Sandbox por negocio con respuestas controladas
+      - name: Probar Factus por negocio con Sandbox y Producción simulados
         env:
           SAAS_MANUAL_PAYMENTS_TEST_MONGO_URI: mongodb://127.0.0.1:27017/saas_manual_payments_test_factus?replicaSet=rs0
         run: npm --prefix backend run test:saas-factus-integration

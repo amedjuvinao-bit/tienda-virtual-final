@@ -5,6 +5,8 @@ const schema = new mongoose.Schema({
   key: { type: String, required: true, immutable: true, maxlength: 100 },
   kind: { type: String, required: true, immutable: true, enum: ['maintenance', 'invoice', 'fulfillment', 'credit_note'] },
   reason: { type: String, default: '', immutable: true, maxlength: 250 },
+  fiscalEnvironment: { type: String, enum: ['sandbox', 'production', 'unassigned'], default: 'sandbox', immutable: true },
+  fiscalProfile: { type: mongoose.Schema.Types.ObjectId, default: null, immutable: true },
   order: { type: mongoose.Schema.Types.ObjectId, immutable: true, default: null },
   evidence: { type: mongoose.Schema.Types.ObjectId, immutable: true, default: null },
   status: { type: String, enum: ['pending', 'processing', 'blocked', 'dead', 'completed'], required: true },

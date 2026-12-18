@@ -39,7 +39,7 @@ function ScopedCatalog({ tenantId, children, workspace: kind }) {
       if (kind === 'finance' && data.financeReady !== true) throw new Error('Las consultas financieras todavía no están habilitadas para este negocio.');
       if (kind === 'orders' && data.ordersReady !== true) throw new Error('Pedidos todavía no está habilitado para este negocio.');
       if (kind === 'customers' && data.customersReady !== true) throw new Error('Clientes todavía no está habilitado para este negocio.');
-      if (alive) { setWorkspace({ api, context: data, ...(kind === 'customers' ? {
+      if (alive) { setWorkspace({ api, context: data, generation: reload, ...(kind === 'customers' ? {
         customersApi: createAdminCustomersApi(api), subscriptionsApi: createAdminSubscriptionsApi(api),
       } : kind === 'orders' ? { cartAdminApi: createCartAdminApi(api) } : kind === 'finance' ? { billingApi: createAdminBillingApi(api), paymentSettingsApi: createPaymentSettingsApi(api) } : {}) }); setError(''); }
     }).catch(failure => { if (alive) setError(failure?.response?.data?.message || failure.message || 'No se pudo cargar el negocio.'); });
@@ -52,12 +52,13 @@ function ScopedCatalog({ tenantId, children, workspace: kind }) {
     finally { setBusy(false); }
   }
   if (error) return <section role="alert" className="admin-card"><p>{error}</p><button type="button" onClick={() => { setError(''); setReload(value => value + 1); }}>Reintentar</button></section>;
-  if (!workspace) return <p role="status">Cargando el negocio…</p>;
+  if (!workspace || workspace.generation !== reload) return <p role="status">Cargando el negocio…</p>;
   const { api, context } = workspace;
   if (!context.catalogReady) return <section className="admin-card"><p>Prepara el catálogo de {context.tenant.name} para comenzar a registrar productos y existencias.</p>
     {context.profile.adminRole === 'owner' ? <button type="button" disabled={busy} onClick={prepare}>{busy ? 'Preparando…' : 'Preparar catálogo'}</button> : <p>El propietario debe preparar el catálogo antes de comenzar.</p>}</section>;
   return <TenantCatalogContext.Provider value={{ api, workspace: kind, cartAdminApi: workspace.cartAdminApi, profile: context.profile, tenant: context.tenant, capabilities: context.capabilities || {},
-    billingApi: workspace.billingApi, paymentSettingsApi: workspace.paymentSettingsApi, customersApi: workspace.customersApi, subscriptionsApi: workspace.subscriptionsApi }}>{children}</TenantCatalogContext.Provider>;
+    billingApi: workspace.billingApi, paymentSettingsApi: workspace.paymentSettingsApi, customersApi: workspace.customersApi, subscriptionsApi: workspace.subscriptionsApi,
+    refreshWorkspace: () => setReload(value => value + 1) }}>{children}</TenantCatalogContext.Provider>;
 }
 
 export function useCatalogApi() { return useContext(TenantCatalogContext)?.api || legacyApi; }

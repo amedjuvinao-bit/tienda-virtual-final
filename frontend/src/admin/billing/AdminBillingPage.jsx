@@ -113,7 +113,7 @@ function BillingWorkspace() {
           </nav>
         </div>
 
-        <div className="billing-admin-content p-5 md:p-6">{finance && <p role="status" className="mb-4 text-sm">Consulta de {finance.tenant.name}. La emisión, sincronización y los documentos oficiales se habilitarán al completar la conexión fiscal del negocio.</p>}{renderContent()}</div>
+        <div className="billing-admin-content p-5 md:p-6">{finance && <p role="status" className="mb-4 text-sm">Consulta de {finance.tenant.name}. {finance.capabilities?.factusSandbox ? 'El resumen y los documentos de esta sección corresponden al entorno guardado en Factus.' : 'La emisión, sincronización y los documentos oficiales se habilitarán al completar la conexión fiscal del negocio.'}</p>}{renderContent()}</div>
       </section>
     </div>
   );

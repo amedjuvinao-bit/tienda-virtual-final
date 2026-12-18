@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const { installTenantScope, finalizeTenantIndexes } = require('../saas/catalog/tenantPersistence');
 const schema = new mongoose.Schema({
   kind: { type: String, enum: ['invoice', 'credit_note'], required: true, immutable: true },
+  environment: { type: String, enum: ['sandbox', 'production'], default: 'sandbox', immutable: true },
   order: { type: mongoose.Schema.Types.ObjectId, required: true, immutable: true },
   invoice: { type: mongoose.Schema.Types.ObjectId, required: true, immutable: true },
   task: { type: mongoose.Schema.Types.ObjectId, required: true, immutable: true },

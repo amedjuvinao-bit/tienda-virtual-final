@@ -65,7 +65,7 @@ module.exports = async function scenarios(f) {
       const raw = await scoped(contextA, () => Profile.findOne({ active: true }).select('+credentials').lean());
       assert(Object.values(raw.credentials).every(v => v.startsWith('tenant-factus:v1:'))); assert(!JSON.stringify(profileA).includes('secret-A'));
       await assert.rejects(scoped(contextB, () => credentials.open(raw)), { code: 'FACTUS_CREDENTIAL_UNREADABLE' });
-      expectStatus(await api(actorA, tenantA, '/profile', 'PUT', { ...config('A'), environment: 'production' }), 400);
+      expectStatus(await api(actorA, tenantA, '/profile', 'PUT', { ...config('A'), environment: 'untrusted' }), 400);
       expectStatus(await api(actorA, tenantA, '/profile', 'PUT', config('A')), 409);
     });
     await t.test('comprueba el NIT y consulta solo los rangos de su cuenta', async () => {

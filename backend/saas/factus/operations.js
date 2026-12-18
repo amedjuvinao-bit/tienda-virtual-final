@@ -12,6 +12,7 @@ const { currentScope } = require('../catalog/tenantPersistence');
 const { isBillableOrder, buildCustomerSnapshot, calculateTotals, assertTotalsReconciled } = require('../../services/electronicInvoiceIssuanceService');
 const { buildFactusInvoicePayload, buildFactusCreditNotePayload } = require('../../lib/dian/providers/factus/factusPayloads');
 const { fail } = require('./policy');
+const { assertProductionPayment } = require('./environment');
 const { needsFactusLastName } = require('../../lib/billing/factusCustomerValidation');
 async function financialOrder(id, session, profile) {
   const order = await Order.findOne({ _id: id, source: 'manual', 'payment.provider': 'manual', 'payment.status': 'paid' }).session(session).lean();
@@ -19,6 +20,7 @@ async function financialOrder(id, session, profile) {
   if (profile && !profile.branchIds?.some(id => String(id) === String(order.branch))) fail('FACTUS_BRANCH_DISABLED', 'Esta sede no está seleccionada en la configuración de Factus.');
   const evidence = await Evidence.findOne({ _id: order.payment?.manualConfirmation?.evidence, order: id }).session(session).lean();
   if (!evidence || evidence.amountInCents !== Math.round(order.total * 100) || evidence.currency !== 'COP') fail('FACTUS_PAYMENT_EVIDENCE_INVALID');
+  if (profile) assertProductionPayment(profile, evidence);
   if (!await Branch.exists({ _id: order.branch, active: true, deletedAt: null, 'settings.allowElectronicInvoice': true }).session(session)) fail('FACTUS_BRANCH_DISABLED', 'Habilita esta sede para facturación.');
   if (order.customer?.customerId && !await Customer.exists({ _id: order.customer.customerId, deletedAt: null }).session(session)) fail('FACTUS_CUSTOMER_INVALID');
   const ids = [...new Set(order.items.map(item => String(item.productId)))];
@@ -26,13 +28,14 @@ async function financialOrder(id, session, profile) {
   return { order, evidence };
 }
 async function prepareOperation(task, profile, ownership) {
+  if ((task.fiscalEnvironment || 'sandbox') !== profile.environment) fail('FACTUS_ENVIRONMENT_MISMATCH', 'La tarea conserva su entorno original; no puede trasladarse entre pruebas y producción.');
   const session = await mongoose.startSession(); let operation;
   try { await session.withTransaction(async () => {
     if (!await Task.exists(ownership).session(session)) fail('FACTUS_LEASE_LOST');
     operation = await Operation.findOne({ task: task._id }).select('+payload +orderSnapshot +customer').session(session).lean();
     if (operation) return;
     let order, customer, totals, invoice, payload;
-    const kind = task.kind, reference = `t:${currentScope().tenantId}:${kind === 'invoice' ? 'invoice' : 'credit'}:${task.order}`;
+    const kind = task.kind, reference = `t:${currentScope().tenantId}:${profile.environment}:${kind === 'invoice' ? 'invoice' : 'credit'}:${task.order}`;
     const rangeId = kind === 'invoice' ? profile.invoiceRangeId : profile.creditNoteRangeId;
     const range = profile.ranges.find(r => r.id === rangeId && r.eligible && r.document === (kind === 'invoice' ? '21' : '22'));
     if (!range) fail('FACTUS_RANGE_INVALID');
@@ -46,10 +49,10 @@ async function prepareOperation(task, profile, ownership) {
       if (totals.currency !== 'COP') fail('FACTUS_CURRENCY_UNAVAILABLE');
       payload = buildFactusInvoicePayload({ order, customerSnapshot: customer });
       [invoice] = await Invoice.create([{ orderId: order._id, orderNumber: order.orderNumber, idempotencyKey: `electronic-invoice:order:${order._id}`, required: true,
-        status: 'processing', customer, totals, dianResponse: { environment: '2', stage: 'tenant_factus_sandbox' }, emission: { state: 'processing', source: 'tenant_factus', initiatedBy: 'system' }, provider: { name: 'factus', referenceCode: reference } }], { session });
+        status: 'processing', customer, totals, dianResponse: { environment: profile.environment === 'production' ? '1' : '2', stage: 'tenant_factus_' + profile.environment }, emission: { state: 'processing', source: 'tenant_factus', initiatedBy: 'system' }, provider: { name: 'factus', referenceCode: reference } }], { session });
     } else {
       const original = await Operation.findOne({ kind: 'invoice', order: task.order, status: 'accepted' }).select('+payload +orderSnapshot +customer').session(session).lean();
-      if (!original || String(original.profile) !== String(profile._id)) fail('FACTUS_ORIGINAL_PROFILE_REQUIRED');
+      if (!original || String(original.profile) !== String(profile._id) || (original.environment || 'sandbox') !== profile.environment) fail('FACTUS_ORIGINAL_PROFILE_REQUIRED');
       invoice = await Invoice.findOne({ _id: original.invoice, orderId: original.order, status: 'accepted' }).session(session).lean();
       if (!invoice || invoice.creditNotes.length) fail('FACTUS_CREDIT_NOTE_UNAVAILABLE');
       order = original.orderSnapshot; customer = original.customer; totals = original.totals;
@@ -57,7 +60,7 @@ async function prepareOperation(task, profile, ownership) {
         billNumber: invoice.invoiceNumber, referenceCode: reference, numberingRangeId: rangeId });
     }
     payload.reference_code = reference; payload.numbering_range_id = rangeId; payload.send_email = false;
-    [operation] = await Operation.create([{ kind, task: task._id, order: task.order, invoice: invoice._id, profile: profile._id, issuerNit: profile.issuerNit, reference,
+    [operation] = await Operation.create([{ kind, environment: profile.environment, task: task._id, order: task.order, invoice: invoice._id, profile: profile._id, issuerNit: profile.issuerNit, reference,
       payload, orderSnapshot: order, customer, totals, rangeId, prefix: range.prefix, reason: task.reason || '' }], { session });
     operation = operation.toObject();
   }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } }); }

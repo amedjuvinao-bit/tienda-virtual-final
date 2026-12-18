@@ -26,7 +26,9 @@ export function useTenantFactus() {
     try {
       await api[method](root + path, payload, { signal: controller.signal, timeout: 60_000 });
       if (controller.signal.aborted) return false;
-      setVersion(n => n + 1); return true;
+      if (['/profile', '/verify', '/activation'].includes(path) && scope.refreshWorkspace) scope.refreshWorkspace();
+      else setVersion(n => n + 1);
+      return true;
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure?.response?.data?.message || 'No se pudo completar la operación. Actualiza su estado antes de reintentar.');
       return false;
@@ -45,5 +47,5 @@ export function useTenantFactus() {
     finally { if (!controller.signal.aborted) { pending.current = false; setBusy(false); } }
   }
   return { data, error, busy, canConfigure, can: p => permissions.includes(p), mutate, download,
-    refresh: () => setVersion(v => v + 1), next: cursor => setAfter(cursor || ''), after };
+    refresh: () => scope.refreshWorkspace ? scope.refreshWorkspace() : setVersion(v => v + 1), next: cursor => setAfter(cursor || ''), after };
 }

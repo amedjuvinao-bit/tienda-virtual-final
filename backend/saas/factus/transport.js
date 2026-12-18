@@ -2,7 +2,8 @@
 const { open } = require('./credentials');
 const { currentScope } = require('../catalog/tenantPersistence');
 const { fail } = require('./policy');
-const ORIGIN = 'https://api-sandbox.factus.com.co';
+const { ORIGINS, environmentOf } = require('./environment');
+const ORIGIN = ORIGINS.sandbox;
 async function readJson(response, maxBytes = 512 * 1024) {
   const reader = response.body?.getReader();
   if (!reader) fail('FACTUS_RESPONSE_INVALID', 'Factus no devolvió una respuesta válida.', 502);
@@ -18,7 +19,8 @@ async function readJson(response, maxBytes = 512 * 1024) {
   } finally { await reader.cancel(); }
 }
 function createTransport(profile, { fetchImpl = fetch } = {}) {
-  if (profile.environment !== 'sandbox' || profile.tenantId !== currentScope().tenantId) fail('FACTUS_PROFILE_INVALID');
+  const origin = ORIGINS[environmentOf(profile.environment)];
+  if (profile.tenantId !== currentScope().tenantId) fail('FACTUS_PROFILE_INVALID');
   let token = '';
   async function send(method, path, input, auth = true, maxBytes) {
     const scope = currentScope();
@@ -26,7 +28,7 @@ function createTransport(profile, { fetchImpl = fetch } = {}) {
     if (remaining <= 0) fail('FACTUS_PERMIT_EXPIRED');
     const body = input instanceof URLSearchParams ? input : input === undefined ? undefined : JSON.stringify(input);
     try {
-      const response = await fetchImpl(ORIGIN + path, { method, redirect: 'error', signal: AbortSignal.timeout(Math.min(5000, remaining)),
+      const response = await fetchImpl(origin + path, { method, redirect: 'error', signal: AbortSignal.timeout(Math.min(5000, remaining)),
         headers: { accept: 'application/json', ...(auth ? { authorization: `Bearer ${token}` } : {}),
           ...(body ? { 'content-type': input instanceof URLSearchParams ? 'application/x-www-form-urlencoded' : 'application/json' } : {}) }, ...(body ? { body } : {}) });
       if (!response.ok) {

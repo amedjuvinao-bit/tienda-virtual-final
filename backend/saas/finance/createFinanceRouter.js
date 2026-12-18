@@ -25,7 +25,7 @@ function createFinanceRouter() {
     } catch (error) { next(error); }
   }));
   router.get('/context', async (req, res) => res.json({ tenant: req.tenantSummary, catalogReady: Boolean(await State.exists({})), financeReady: true,
-    commercialReady: false, capabilities: { manualPaymentConfirmation: manualPaymentsTenancyEnabled(), paymentConfiguration: 'sandbox_draft', payments: 'read', billing: 'read', settlement: false, emission: false, factusSandbox: factusEnabled(), webhooks: false },
+    commercialReady: false, capabilities: { manualPaymentConfirmation: manualPaymentsTenancyEnabled(), paymentConfiguration: 'sandbox_draft', payments: 'read', billing: 'read', settlement: false, emission: false, factus: factusEnabled(), factusSandbox: factusEnabled(), factusProduction: factusEnabled(), webhooks: false },
     profile: { id: req.adminUserId, adminRole: req.tenantContext.role, actualRole: req.tenantContext.role, roleRef: null, permissions: tenantPermissions(req.tenantContext), branches: [] } }));
   router.post('/initialize', async (req, res) => {
     if (Object.keys(req.body || {}).length) throw new TenantAccessError('INVALID_CATALOG_INITIALIZATION', 'No se requieren datos adicionales.', 400);
@@ -42,15 +42,22 @@ function createFinanceRouter() {
     req.tenantRoutePath = '/api/admin/payment-settings'; adminAccessGate(req, res, next);
   }, require('../../routes/adminPaymentSettings'));
   router.get('/payment-attempts', requirePermission('payments:view'), async (req, res) => res.json({ ok: true, data: await listPaymentAttempts(req.query) }));
-  const read = (path, fn) => router.get(path, async (req, res, next) => {
-    try { res.json({ ok: true, data: await fn(req.query) }); } catch (error) { next(error); }
+  router.use('/billing', async (req, res, next) => {
+    if (!factusEnabled()) return next();
+    try {
+      req.tenantFiscalProfile = await require('../factus/profiles').getProfile();
+      require('../factus/readScope').withInvoiceEnvironment(req.tenantFiscalProfile.environment, next);
+    } catch (error) { next(error); }
   });
-  read('/billing/summary', async () => {
+  const read = (path, fn) => router.get(path, async (req, res, next) => {
+    try { res.json({ ok: true, data: await fn(req.query, req) }); } catch (error) { next(error); }
+  });
+  read('/billing/summary', async (_, req) => {
     const data = await billing.getBillingSummary();
     if (!factusEnabled()) return data;
-    const profile = await require('../factus/profiles').getProfile();
+    const profile = req.tenantFiscalProfile;
     const range = profile.ranges?.find(row => row.id === profile.invoiceRangeId);
-    return { ...data, provider: 'factus', mode: 'habilitacion', resolution: range ? { prefix: range.prefix, resolutionNumber: range.resolutionNumber, rangeFrom: range.from, rangeTo: range.to, currentNumber: range.current, expirationDate: range.endDate } : {}, nextNumber: range?.current || 1, rangeTo: range?.to || 0 };
+    return { ...data, provider: 'factus', environment: profile.environment, mode: profile.environment === 'production' ? 'production' : 'habilitacion', resolution: range ? { prefix: range.prefix, resolutionNumber: range.resolutionNumber, rangeFrom: range.from, rangeTo: range.to, currentNumber: range.current, expirationDate: range.endDate } : {}, nextNumber: range?.current || 1, rangeTo: range?.to || 0 };
   });
   read('/billing/settings', () => billing.getBillingSettingsSnapshot());
   read('/billing/documents', async query => { const data = await billing.listElectronicInvoices(query); return { ...data, rows: data.rows.map(invoiceSummary) }; });

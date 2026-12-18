@@ -6,7 +6,7 @@ del backend existente. No necesita Redis, otro microservicio ni recursos nuevos.
 
 El bloqueo fiscal descrito aquí se conserva con `SAAS_FACTUS_ENABLED=false`.
 El bloque posterior de [Factus por negocio](saas-etapa-3-factus.md) permite
-procesar facturas y notas crédito en Sandbox al habilitarlo y configurar el negocio.
+procesar facturas y notas crédito en el entorno que habilite expresamente cada negocio.
 
 ## Operación implementada
 

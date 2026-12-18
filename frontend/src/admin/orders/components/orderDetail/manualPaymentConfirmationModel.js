@@ -143,8 +143,8 @@ export function buildManualPaymentConfirmationNotice(data) {
     title: data?.duplicate ? 'Pago ya confirmado' : 'Pago manual confirmado',
     message: warning || (data?.duplicate
       ? 'La misma evidencia ya estaba registrada; no se duplicó ninguna operación.'
-      : data?.postCommit?.fiscalTasks === 'sandbox_pending'
-        ? 'El pago y el inventario quedaron registrados. La factura de prueba está en cola de Factus Sandbox; los envíos siguen pendientes.'
+      : ['sandbox_pending', 'tenant_pending'].includes(data?.postCommit?.fiscalTasks)
+        ? 'El pago y el inventario quedaron registrados. La tarea fiscal se procesa según la configuración de Factus del negocio; los envíos siguen pendientes.'
       : deferred
         ? 'El pago y el inventario quedaron registrados en este negocio. La facturación y los envíos automáticos están pendientes de habilitación.'
         : 'El pago quedó registrado. La facturación se procesará en segundo plano según la configuración de la sede.'),

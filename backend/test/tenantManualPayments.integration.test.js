@@ -150,7 +150,7 @@ test('Confirmación manual transaccional por negocio', { skip: !testUri, timeout
     const beforeA = await facts(contextA), beforeB = await facts(contextB), payment = paymentFor(orderA, sharedReference);
     const data = expectStatus(await confirm(actorA, tenantA, orderA, payment), 201);
     assert.equal(data.confirmed, true); assert.equal(data.order.status, 'paid'); assert.equal(data.evidence.actor.id, actorA.id); assert.equal(data.evidence.actor.role, 'owner');
-    assert.deepEqual(data.postCommit, { status: 'deferred', scheduled: false, code: 'TENANT_POST_PAYMENT_NOT_READY', ...(process.env.SAAS_FACTUS_ENABLED === 'true' ? { fiscalTasks: 'sandbox_pending' } : {}) });
+    assert.deepEqual(data.postCommit, { status: 'deferred', scheduled: false, code: 'TENANT_POST_PAYMENT_NOT_READY', ...(process.env.SAAS_FACTUS_ENABLED === 'true' ? { fiscalTasks: 'tenant_pending' } : {}) });
     const after = await facts(contextA);
     assert.equal(after.evidence, beforeA.evidence + 1); assert.equal(after.sales, beforeA.sales + 1); assert.equal(after.events, beforeA.events + 1);
     assert.equal(after.stock[0].stock, beforeA.stock[0].stock - 2); assert.equal(after.stock[0].reservedStock, beforeA.stock[0].reservedStock - 2);
@@ -299,6 +299,7 @@ test('Confirmación manual transaccional por negocio', { skip: !testUri, timeout
   });
   if (process.env.SAAS_AUTOMATION_ENABLED === 'true') await require('./helpers/tenantAutomationScenarios')({ t, scoped, contextA, contextB, tenantA, tenantB, actorA, actorB, member, registryModels, secret, serviceServer, newOrder, confirm, paymentFor, expectStatus, request, facts, Order, Reservation, Stock, Evidence, Event, Audit });
   if (process.env.SAAS_FACTUS_ENABLED === 'true') await require('./helpers/tenantFactusScenarios')({ t, scoped, contextA, contextB, tenantA, tenantB, actorA, actorB, member, registryModels, secret, serviceServer, newOrder, confirm, paymentFor, expectStatus, request, facts, Order, Reservation, Stock, Evidence, Event, Audit });
+  if (process.env.SAAS_FACTUS_ENABLED === 'true') await require('./helpers/tenantFactusProductionScenarios')({ t, scoped, contextA, contextB, tenantA, tenantB, actorA, actorB, member, registryModels, secret, serviceServer, newOrder, confirm, paymentFor, expectStatus, request, facts, Order, Reservation, Stock, Evidence, Event, Audit });
   await t.test('el backend real inicia los pagos manuales y bloquea las rutas globales y los demás módulos', async () => {
     const { spawn } = require('node:child_process'); const path = require('node:path'); const net = require('node:net');
     const socket = net.createServer(); await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
