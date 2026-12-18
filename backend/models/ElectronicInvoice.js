@@ -468,7 +468,9 @@ ElectronicInvoiceSchema.index(
 );
 
 const { installOrderScope, finalizeOrderIndexes } = require('../saas/orders/orderScope');
-installOrderScope(ElectronicInvoiceSchema, 'ElectronicInvoice');
+const { financeTenancyEnabled } = require('../saas/finance/financeScope');
+if (financeTenancyEnabled()) require('../saas/catalog/tenantPersistence').installTenantScope(ElectronicInvoiceSchema, { modelName: 'ElectronicInvoice', lookups: ['orders'] });
+else installOrderScope(ElectronicInvoiceSchema, 'ElectronicInvoice');
 finalizeOrderIndexes(ElectronicInvoiceSchema);
 
 module.exports =

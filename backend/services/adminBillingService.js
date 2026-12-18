@@ -4,6 +4,7 @@
 // Servicio del módulo unificado de Facturación.
 // Usa el modelo existente ElectronicInvoice como fuente oficial.
 
+const { catalogTenancyEnabled } = require('../saas/catalog/tenantPersistence');
 const ElectronicInvoice = require('../models/ElectronicInvoice');
 const Order = require('../models/Order');
 const SiteSettings = require('../models/SiteSettings');
@@ -68,6 +69,7 @@ function serializeEmailDelivery(delivery = {}, customer = {}) {
 }
 
 async function getMailConfigurationSnapshot() {
+  if (catalogTenancyEnabled()) return { loaded: true, enabled: false, configured: false, fromEmail: '', fromName: '' };
   const settings = await MailSettings.findOne({ key: 'main' })
     .select('+smtpPasswordEncrypted')
     .lean();

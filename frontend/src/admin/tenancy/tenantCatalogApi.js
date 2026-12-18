@@ -23,6 +23,12 @@ export function createTenantOrdersApi(tenantId, transport) {
   ]);
 }
 
+export function createTenantFinanceApi(tenantId, transport) {
+  return createTenantWorkspaceApi(tenantId, transport, 'finance', [
+    ['/api/admin/payment-settings', '/payment-settings'], ['/api/admin/payment-attempts', '/payment-attempts'], ['/api/admin/billing', '/billing'],
+  ]);
+}
+
 function createTenantWorkspaceApi(tenantId, transport, namespace, routes) {
   if (!TENANT_ID.test(tenantId || '')) throw new Error('Elige un negocio válido.');
   const root = `/api/saas/tenants/${tenantId}/${namespace}`;

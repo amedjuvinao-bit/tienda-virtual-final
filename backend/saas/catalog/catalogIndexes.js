@@ -3,10 +3,11 @@ const { TENANT_ID } = require('../../../shared/saas/tenantContext.cjs');
 function catalogModels() {
   const customers = require('../customers/customerScope').customersTenancyEnabled();
   const orders = require('../orders/orderScope').ordersTenancyEnabled();
+  const finance = require('../finance/financeScope').financeTenancyEnabled();
   return ['Product', 'ProductTaxonomy', 'InventoryStock', 'InventoryMovement', 'InventoryReservation',
     'Branch', 'SiteSettings', 'Order', 'Counter', 'TenantCatalogAuditLog', 'TenantCatalogState',
     ...(customers ? ['Customer', 'CustomerFollowUp', 'CustomerAuditEvent', 'Subscriber', 'NewsletterConsentEvent', 'Cart', 'TenantCustomerPreferences'] : []),
-    ...(orders ? ['OrderEvent', 'OrderNote', 'IdempotencyKey', 'ElectronicInvoice', 'OrderReturnPolicy', 'Coupon', 'CouponRedemption'] : [])].map(name => require(`../../models/${name}`));
+    ...(orders ? ['OrderEvent', 'OrderNote', 'IdempotencyKey', 'ElectronicInvoice', 'OrderReturnPolicy', 'Coupon', 'CouponRedemption'] : []), ...(finance ? ['PaymentAttempt'] : [])].map(name => require(`../../models/${name}`));
 }
 function stable(value) {
   if (Array.isArray(value)) return value.map(stable);

@@ -17,11 +17,10 @@ import {
   Webhook,
 } from 'lucide-react';
 
-import {
-  fetchPaymentSettings,
-  savePaymentSettings,
-  testWompiMerchant,
-} from '../api/paymentSettingsApi';
+import { TenantFinanceProvider } from '../../tenancy/TenantCatalogProvider';
+import { useFinanceWorkspace, usePaymentSettingsApi } from '../../tenancy/useFinanceApi';
+import useAdminPermissions from '../../security/useAdminPermissions';
+import PaymentAttemptsPanel from '../../billing/panels/PaymentAttemptsPanel';
 import { fetchStoreSettings } from '../api/storeSettingsApi';
 import { API_BASE_URL } from '../../../config/apiBaseUrl';
 import './PagosSection.css';
@@ -167,7 +166,23 @@ function Field({ label, error, help, children }) {
   );
 }
 
-export default function PagosSection() {
+export default function PagosSection({ tenantId }) {
+  return <TenantFinanceProvider tenantId={tenantId}><PaymentsPermission /></TenantFinanceProvider>;
+}
+
+function PaymentsPermission() {
+  const finance = useFinanceWorkspace();
+  return finance ? <TenantPaymentsPermission /> : <PaymentsWorkspace />;
+}
+
+function TenantPaymentsPermission() {
+  const { can } = useAdminPermissions();
+  return can('settings:payments') ? <PaymentsWorkspace /> : <p>No tienes permiso para configurar Pagos.</p>;
+}
+
+function PaymentsWorkspace() {
+  const finance = useFinanceWorkspace();
+  const { fetchPaymentSettings, savePaymentSettings, testWompiMerchant } = usePaymentSettingsApi();
   const [settings, setSettings] = useState(EMPTY_SETTINGS);
   const [snapshot, setSnapshot] = useState(EMPTY_SETTINGS);
   const [credentialStatus, setCredentialStatus] = useState({});
@@ -223,7 +238,7 @@ export default function PagosSection() {
       setErrors({});
       const [response, storeResponse] = await Promise.all([
         fetchPaymentSettings(),
-        fetchStoreSettings().catch(() => null),
+        finance ? Promise.resolve({ store: { name: finance.tenant.name } }) : fetchStoreSettings().catch(() => null),
       ]);
       const next = normalizeSettings(response?.settings);
       setSettings(next);
@@ -338,7 +353,7 @@ export default function PagosSection() {
   };
 
   const handleTest = async () => {
-    if (settings.provider !== 'wompi') return;
+    if (finance || settings.provider !== 'wompi') return;
     try {
       setTesting(true);
       setTestResult(null);
@@ -360,7 +375,7 @@ export default function PagosSection() {
     }
   };
 
-  const webhookUrl = currentProvider?.webhookPath
+  const webhookUrl = !finance && currentProvider?.webhookPath
     ? `${API_BASE_URL}${currentProvider.webhookPath}`
     : '';
 
@@ -384,6 +399,7 @@ export default function PagosSection() {
 
   return (
     <div className="payments-settings">
+      {finance && <p role="status">Configuración de {finance.tenant.name}: borrador Sandbox. Los cobros y webhooks permanecen desactivados.</p>}
       <section className="payments-hero">
         <div className="payments-hero__identity">
           <div className="payments-hero__icon"><ProviderIcon size={25} /></div>
@@ -442,7 +458,7 @@ export default function PagosSection() {
                 <Field label="Ambiente">
                   <select value={settings.mode} onChange={(event) => { update({ mode: event.target.value }); setConfirmProduction(false); }}>
                     <option value="sandbox">Pruebas / Sandbox</option>
-                    <option value="production">Producción</option>
+                    <option disabled={Boolean(finance)} value="production">Producción</option>
                   </select>
                 </Field>
                 <Field label="Moneda">
@@ -455,7 +471,7 @@ export default function PagosSection() {
               </div>
               <label className="payments-switch-row">
                 <span><strong>Pagos activos</strong><small>Habilita este proveedor para nuevas órdenes del checkout.</small></span>
-                <input type="checkbox" checked={settings.active} onChange={(event) => update({ active: event.target.checked })} />
+                <input type="checkbox" disabled={Boolean(finance)} checked={settings.active} onChange={(event) => update({ active: event.target.checked })} />
               </label>
               {settings.active && settings.mode === 'production' ? (
                 <label className="payments-production-confirm" data-error={Boolean(errors.confirmProduction)}>
@@ -495,7 +511,7 @@ export default function PagosSection() {
               {settings.provider === 'wompi' ? (
                 <div className="payments-test-box">
                   <div><strong>Validación de comercio Wompi</strong><small>Consulta el comercio usando la llave pública y el ambiente seleccionados.</small></div>
-                  <button type="button" onClick={handleTest} disabled={testing || !settings.credentials.wompi.publicKey}>{testing ? <Loader2 className="animate-spin" size={16} /> : <BadgeCheck size={16} />} Probar conexión</button>
+                  <button type="button" onClick={handleTest} disabled={Boolean(finance) || testing || !settings.credentials.wompi.publicKey}>{testing ? <Loader2 className="animate-spin" size={16} /> : <BadgeCheck size={16} />} Probar conexión</button>
                   {testResult ? <p data-ok={testResult.ok}>{testResult.message}</p> : null}
                   <div className="payments-identity-comparison">
                     <div>
@@ -529,8 +545,8 @@ export default function PagosSection() {
               </div>
               {currentProvider && currentProvider.id !== 'manual' ? (
                 <div className="payments-webhook">
-                  <div className="payments-webhook__heading"><Webhook size={19} /><span><strong>Confirmación automática</strong><small>Registra esta URL exacta en el panel del proveedor.</small></span><input type="checkbox" checked={settings.enableWebhook} onChange={(event) => update({ enableWebhook: event.target.checked })} /></div>
-                  <div className="payments-webhook__url"><code>{webhookUrl}</code><button type="button" onClick={copyWebhook}><Copy size={15} /> {copied ? 'Copiado' : 'Copiar'}</button></div>
+                  <div className="payments-webhook__heading"><Webhook size={19} /><span><strong>Confirmación automática</strong><small>Registra esta URL exacta en el panel del proveedor.</small></span><input type="checkbox" disabled={Boolean(finance)} checked={settings.enableWebhook} onChange={(event) => update({ enableWebhook: event.target.checked })} /></div>
+                  <div className="payments-webhook__url"><code>{finance ? "Se habilitará al completar la conexión de pagos del negocio." : webhookUrl}</code><button type="button" onClick={copyWebhook}><Copy size={15} /> {copied ? 'Copiado' : 'Copiar'}</button></div>
                 </div>
               ) : null}
             </div>
@@ -559,6 +575,7 @@ export default function PagosSection() {
         <button type="button" className="payments-button payments-button--secondary" onClick={() => { setSettings(snapshot); setErrors({}); setFeedback(null); setConfirmProduction(false); }} disabled={!dirty || saving}><RefreshCcw size={17} /> Descartar</button>
         <button type="button" className="payments-button payments-button--primary" onClick={handleSave} disabled={!dirty || saving}>{saving ? <Loader2 className="animate-spin" size={17} /> : <Save size={17} />} {saving ? 'Guardando…' : 'Guardar cambios'}</button>
       </footer>
+      {finance && <PaymentAttemptsPanel />}
     </div>
   );
 }

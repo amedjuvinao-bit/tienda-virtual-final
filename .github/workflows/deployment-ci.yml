@@ -50,7 +50,7 @@ jobs:
           if api.get('plan') != 'free' or api.get('disk') is not None:
               raise ValueError('Rosa Boutique debe conservar Render Free sin disco persistente')
           variables = {entry['key']: entry.get('value') for entry in api['envVars']}
-          for flag in ['SAAS_ENABLED', 'SAAS_CATALOG_ENABLED', 'SAAS_CUSTOMERS_ENABLED', 'SAAS_ORDERS_ENABLED']:
+          for flag in ['SAAS_ENABLED', 'SAAS_CATALOG_ENABLED', 'SAAS_CUSTOMERS_ENABLED', 'SAAS_ORDERS_ENABLED', 'SAAS_FINANCE_ENABLED']:
               if variables.get(flag) != 'false':
                   raise ValueError(f'{flag} debe permanecer desactivado en la tienda actual')
           print('Blueprint válido según el esquema oficial de Render.')
