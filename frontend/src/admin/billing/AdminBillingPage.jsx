@@ -3,6 +3,8 @@ import React, { useMemo } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ReceiptText } from 'lucide-react';
 
+import { TenantFinanceProvider } from '../tenancy/TenantCatalogProvider';
+import { useFinanceWorkspace } from '../tenancy/useFinanceApi';
 import FacturacionSection from '../configuracion/sections/FacturacionSection';
 import useAdminPermissions from '../security/useAdminPermissions';
 import { BASE_PATH, BILLING_TABS } from './billingConstants';
@@ -12,7 +14,12 @@ import BillingPendingOrdersPanel from './panels/BillingPendingOrdersPanel';
 import BillingReportsPanel from './panels/BillingReportsPanel';
 import BillingSummaryPanel from './panels/BillingSummaryPanel';
 
-export default function AdminBillingPage() {
+export default function AdminBillingPage({ tenantId }) {
+  return <TenantFinanceProvider tenantId={tenantId}><BillingWorkspace /></TenantFinanceProvider>;
+}
+
+function BillingWorkspace() {
+  const finance = useFinanceWorkspace();
   const location = useLocation();
   const { can } = useAdminPermissions();
   const canView = can('billing:view');
@@ -21,9 +28,9 @@ export default function AdminBillingPage() {
   const visibleTabs = useMemo(
     () =>
       BILLING_TABS.filter((tab) =>
-        tab.permission === 'billing:settings' ? canConfigure : canView
+        tab.permission === 'billing:settings' ? !finance && canConfigure : canView
       ),
-    [canConfigure, canView]
+    [canConfigure, canView, finance]
   );
 
   const activeTab = useMemo(() => {
@@ -60,6 +67,8 @@ export default function AdminBillingPage() {
 
     return <BillingSummaryPanel />;
   };
+
+  if (!canView && !canConfigure) return <p>No tienes permiso para consultar Facturación.</p>;
 
   return (
     <div className="billing-admin-page mx-auto grid max-w-7xl gap-5 p-3 md:p-5">
@@ -102,7 +111,7 @@ export default function AdminBillingPage() {
           </nav>
         </div>
 
-        <div className="billing-admin-content p-5 md:p-6">{renderContent()}</div>
+        <div className="billing-admin-content p-5 md:p-6">{finance && <p role="status" className="mb-4 text-sm">Consulta de {finance.tenant.name}. La emisión, sincronización y los documentos oficiales se habilitarán al completar la conexión fiscal del negocio.</p>}{renderContent()}</div>
       </section>
     </div>
   );

@@ -1,5 +1,7 @@
 'use strict';
 
+const { financeTenancyEnabled } = require('../saas/finance/financeScope');
+const credentialStorage = require('../saas/finance/paymentCredentialStorage');
 const SiteSettings = require('../models/SiteSettings');
 
 const PAYMENT_PROVIDERS = Object.freeze({
@@ -208,7 +210,8 @@ function redactPaymentSettings(config) {
 }
 
 function buildPaymentSettingsResponse(settings) {
-  const config = normalizePaymentSettings(settings?.theme?.global?.payments || {});
+  const raw = settings?.theme?.global?.payments || {};
+  const config = normalizePaymentSettings(financeTenancyEnabled() ? credentialStorage.transform(raw, PAYMENT_PROVIDERS, credentialStorage.decrypt) : raw);
   return {
     ok: true,
     settings: redactPaymentSettings(config),
@@ -264,8 +267,13 @@ async function updatePaymentSettings(input = {}, options = {}) {
     );
   }
 
-  const existingConfig = normalizePaymentSettings(current?.theme?.global?.payments || {});
+  if (financeTenancyEnabled() && (input.settings?.active !== false || input.settings?.mode !== 'sandbox' || input.settings?.enableWebhook !== false)) {
+    throw new PaymentSettingsError('Guarda Pagos en Sandbox, con checkout y webhooks desactivados hasta completar la adaptación comercial.', 'TENANT_PAYMENT_ACTIVATION_NOT_READY', 409);
+  }
+  const currentConfig = current?.theme?.global?.payments || {};
+  const existingConfig = normalizePaymentSettings(financeTenancyEnabled() ? credentialStorage.transform(currentConfig, PAYMENT_PROVIDERS, credentialStorage.decrypt) : currentConfig);
   const settings = validatePaymentSettings(input.settings, existingConfig);
+  const storedSettings = financeTenancyEnabled() ? credentialStorage.transform(settings, PAYMENT_PROVIDERS, credentialStorage.encrypt) : settings;
   const revisionFilter = current.paymentSettingsRevision === undefined
     ? { $or: [{ paymentSettingsRevision: { $exists: false } }, { paymentSettingsRevision: 0 }] }
     : { paymentSettingsRevision: currentRevision };
@@ -273,7 +281,7 @@ async function updatePaymentSettings(input = {}, options = {}) {
     { _id: current._id, ...revisionFilter },
     {
       $set: {
-        'theme.global.payments': settings,
+        'theme.global.payments': storedSettings,
         updatedBy: cleanText(options.actor, 180) || 'admin',
       },
       $inc: { paymentSettingsRevision: 1 },

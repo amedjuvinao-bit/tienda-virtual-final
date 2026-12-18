@@ -11,15 +11,8 @@ import {
 
 import ElectronicInvoiceModal from '../../orders/electronicInvoice/ElectronicInvoiceModal';
 import useAdminPermissions from '../../security/useAdminPermissions';
-import {
-  downloadOrderInvoiceXml,
-  downloadOrderPdf,
-  downloadBlob,
-  getBillingDocuments,
-  getDownloadErrorMessage,
-  sendBillingDocumentEmail,
-  syncBillingDocument,
-} from '../api/adminBillingApi';
+import { useBillingApi, useFinanceWorkspace } from '../../tenancy/useFinanceApi';
+import { downloadBlob, getDownloadErrorMessage } from '../api/adminBillingApi';
 import buildInvoiceModalData from '../buildInvoiceModalData';
 import { STATUS_OPTIONS } from '../billingConstants';
 import {
@@ -42,11 +35,13 @@ import {
 } from '../components/BillingUi';
 
 export default function BillingDocumentsPanel() {
+  const { downloadOrderInvoiceXml, downloadOrderPdf, getBillingDocuments, sendBillingDocumentEmail, syncBillingDocument } = useBillingApi();
+  const finance = useFinanceWorkspace();
   const location = useLocation();
   const initialQuery = new URLSearchParams(location.search).get('q')?.trim() || '';
   const { can } = useAdminPermissions();
-  const canDownload = can('billing:download');
-  const canSync = can('billing:retry');
+  const canDownload = !finance && can('billing:download');
+  const canSync = !finance && can('billing:retry');
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -353,7 +348,7 @@ export default function BillingDocumentsPanel() {
                         <div className="grid grid-cols-2 gap-1.5">
                           <DocumentActionButton icon={Download} onClick={() => openDocumentPdf(document)} disabled={!canDownload || !canOpenPdf || isPdfLoading} variant="primary">{isPdfLoading ? '...' : 'PDF'}</DocumentActionButton>
                           <DocumentActionButton icon={FileText} onClick={() => openDocumentXml(document)} disabled={!canDownload || !canOpenXml || isXmlLoading}>{isXmlLoading ? '...' : 'XML'}</DocumentActionButton>
-                          <DocumentActionButton icon={ExternalLink} onClick={() => openInvoiceManager(document)} disabled={isManageLoading}>{isManageLoading ? '...' : 'Factura'}</DocumentActionButton>
+                          <DocumentActionButton icon={ExternalLink} onClick={() => openInvoiceManager(document)} disabled={Boolean(finance) || isManageLoading}>{isManageLoading ? '...' : 'Factura'}</DocumentActionButton>
                           <DocumentActionButton icon={RefreshCw} onClick={() => syncDocument(document)} disabled={!canSync || isSyncLoading}>{isSyncLoading ? '...' : 'Sincronizar'}</DocumentActionButton>
                           <DocumentActionButton
                             icon={Send}

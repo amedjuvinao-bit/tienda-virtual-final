@@ -275,6 +275,12 @@ async function loadCustomer360({
       completeOrdersById.get(cleanText(invoice?.orderId)) || {}
     )
   );
+  if (req?.tenantContext) {
+    for (const invoice of invoices) {
+      invoice.pdfUrl = ''; invoice.xmlUrl = ''; invoice.pdfAvailable = false; invoice.xmlAvailable = false;
+      for (const note of invoice.creditNotes) { note.pdfAvailable = false; note.xmlAvailable = false; }
+    }
+  }
   const returns = rawReturns.map(serializeReturn);
   const refunds = rawRefunds.map(serializeRefund);
   const shipments = serializeShipments(rawOrders, rawShippingOperations);

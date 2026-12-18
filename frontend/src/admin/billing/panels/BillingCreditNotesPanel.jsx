@@ -10,14 +10,8 @@ import {
 
 import ElectronicInvoiceModal from '../../orders/electronicInvoice/ElectronicInvoiceModal';
 import useAdminPermissions from '../../security/useAdminPermissions';
-import {
-  downloadBillingCreditNotePdf,
-  downloadBillingCreditNoteXml,
-  downloadBlob,
-  getBillingCreditNotes,
-  getDownloadErrorMessage,
-  syncBillingCreditNote,
-} from '../api/adminBillingApi';
+import { useBillingApi, useFinanceWorkspace } from '../../tenancy/useFinanceApi';
+import { downloadBlob, getDownloadErrorMessage } from '../api/adminBillingApi';
 import buildInvoiceModalData from '../buildInvoiceModalData';
 import {
   CREDIT_NOTE_STATUS_OPTIONS,
@@ -42,9 +36,11 @@ import {
 } from '../components/BillingUi';
 
 export default function BillingCreditNotesPanel() {
+  const { downloadBillingCreditNotePdf, downloadBillingCreditNoteXml, getBillingCreditNotes, syncBillingCreditNote } = useBillingApi();
+  const finance = useFinanceWorkspace();
   const { can } = useAdminPermissions();
-  const canDownload = can('billing:download');
-  const canSync = can('billing:retry');
+  const canDownload = !finance && can('billing:download');
+  const canSync = !finance && can('billing:retry');
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -283,7 +279,7 @@ export default function BillingCreditNotesPanel() {
                       </td>
                       <td data-label="Acciones" className="px-3 py-4 align-top">
                         <div className="grid grid-cols-2 gap-1.5">
-                          <DocumentActionButton icon={ExternalLink} onClick={() => openCreditNoteInvoice(note)} disabled={isOpening}>{isOpening ? '...' : 'Factura'}</DocumentActionButton>
+                          <DocumentActionButton icon={ExternalLink} onClick={() => openCreditNoteInvoice(note)} disabled={Boolean(finance) || isOpening}>{isOpening ? '...' : 'Factura'}</DocumentActionButton>
                           <DocumentActionButton icon={RefreshCw} onClick={() => syncCreditNote(note)} disabled={!canSync || isSyncing}>{isSyncing ? '...' : 'Sincronizar'}</DocumentActionButton>
                           <DocumentActionButton icon={Download} onClick={() => downloadCreditNoteDocument(note, 'pdf')} disabled={!canDownload || !isValidated || isPdfLoading} variant="primary">{isPdfLoading ? '...' : 'PDF'}</DocumentActionButton>
                           <DocumentActionButton icon={FileText} onClick={() => downloadCreditNoteDocument(note, 'xml')} disabled={!canDownload || !isValidated || isXmlLoading}>{isXmlLoading ? '...' : 'XML'}</DocumentActionButton>

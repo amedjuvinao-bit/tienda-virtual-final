@@ -10,11 +10,7 @@ import {
   Settings2,
 } from 'lucide-react';
 
-import {
-  getBillingDocuments,
-  getBillingSummary,
-  getPendingBillingOrders,
-} from '../api/adminBillingApi';
+import { useBillingApi, useFinanceWorkspace } from '../../tenancy/useFinanceApi';
 import { BASE_PATH } from '../billingConstants';
 import {
   formatCurrency,
@@ -37,6 +33,8 @@ import {
 } from '../components/BillingUi';
 
 export default function BillingSummaryPanel() {
+  const { getBillingDocuments, getBillingSummary, getPendingBillingOrders } = useBillingApi();
+  const finance = useFinanceWorkspace();
   const [summary, setSummary] = useState(null);
   const [latestDocuments, setLatestDocuments] = useState([]);
   const [pendingOrders, setPendingOrders] = useState([]);
@@ -142,7 +140,7 @@ export default function BillingSummaryPanel() {
         <SummaryPanelCard
           eyebrow="Resolución"
           title="Numeración y proveedor"
-          footer={<SummaryQuickLink to={`${BASE_PATH}/configuracion`} icon={Settings2}>Abrir configuración</SummaryQuickLink>}
+          footer={finance ? null : <SummaryQuickLink to={`${BASE_PATH}/configuracion`} icon={Settings2}>Abrir configuración</SummaryQuickLink>}
         >
           <div className="grid gap-3 text-sm font-bold">
             <div className="flex items-center justify-between gap-3">

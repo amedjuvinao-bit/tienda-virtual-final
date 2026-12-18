@@ -1,5 +1,6 @@
 'use strict';
 
+const { catalogTenancyEnabled } = require('../saas/catalog/tenantPersistence');
 const SiteSettings = require('../models/SiteSettings');
 
 const SUPPORTED_ORDER_PAYMENT_PROVIDERS = Object.freeze([
@@ -190,7 +191,7 @@ function createPaymentConfigurationAuthority({
     const settings = await executeLean(query);
     return normalizePaymentsConfig(
       settings?.theme?.global?.payments || {},
-      env
+      catalogTenancyEnabled() ? {} : env
     );
   }
 

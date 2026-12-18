@@ -8,22 +8,23 @@ function unwrap(response) {
   return response?.data;
 }
 
-export async function getBillingSummary(params = {}) {
+export function createAdminBillingApi(api) {
+async function getBillingSummary(params = {}) {
   const response = await api.get('/api/admin/billing/summary', { params });
   return unwrap(response);
 }
 
-export async function getBillingDocuments(params = {}) {
+async function getBillingDocuments(params = {}) {
   const response = await api.get('/api/admin/billing/documents', { params });
   return unwrap(response);
 }
 
-export async function getBillingReport(params = {}) {
+async function getBillingReport(params = {}) {
   const response = await api.get('/api/admin/billing/reports', { params });
   return unwrap(response);
 }
 
-export async function downloadBillingReportCsv(params = {}) {
+async function downloadBillingReportCsv(params = {}) {
   const response = await api.get('/api/admin/billing/reports/export', {
     params,
     responseType: 'blob',
@@ -31,24 +32,24 @@ export async function downloadBillingReportCsv(params = {}) {
   return normalizeDownloadResponse(response, 'reporte-facturacion.csv');
 }
 
-export async function getBillingCreditNotes(params = {}) {
+async function getBillingCreditNotes(params = {}) {
   const response = await api.get('/api/admin/billing/credit-notes', { params });
   return unwrap(response);
 }
 
-export async function getPendingBillingOrders(params = {}) {
+async function getPendingBillingOrders(params = {}) {
   const response = await api.get('/api/admin/billing/pending-orders', { params });
   return unwrap(response);
 }
 
-export async function getBillingInvoicePreflight(orderId) {
+async function getBillingInvoicePreflight(orderId) {
   const response = await api.get(
     `/api/admin/billing/orders/${encodeURIComponent(orderId)}/preflight`
   );
   return unwrap(response);
 }
 
-export async function generateBillingInvoiceForOrder(orderId, preflightFingerprint) {
+async function generateBillingInvoiceForOrder(orderId, preflightFingerprint) {
   const response = await api.post(
     `/api/admin/billing/orders/${encodeURIComponent(orderId)}/generate`,
     { preflightFingerprint },
@@ -57,26 +58,26 @@ export async function generateBillingInvoiceForOrder(orderId, preflightFingerpri
   return unwrap(response);
 }
 
-export async function syncBillingDocument(invoiceId) {
+async function syncBillingDocument(invoiceId) {
   const response = await api.post(`/api/admin/billing/documents/${encodeURIComponent(invoiceId)}/sync`);
   return unwrap(response);
 }
 
-export async function sendBillingDocumentEmail(invoiceId) {
+async function sendBillingDocumentEmail(invoiceId) {
   const response = await api.post(
     `/api/admin/billing/documents/${encodeURIComponent(invoiceId)}/email`
   );
   return unwrap(response);
 }
 
-export async function syncBillingCreditNote(invoiceId, noteId) {
+async function syncBillingCreditNote(invoiceId, noteId) {
   const response = await api.post(
     `/api/admin/billing/credit-notes/${encodeURIComponent(invoiceId)}/${encodeURIComponent(noteId)}/sync`
   );
   return unwrap(response);
 }
 
-export async function createBillingCreditNote(invoiceId, payload) {
+async function createBillingCreditNote(invoiceId, payload) {
   const response = await api.post(
     `/api/admin/billing/credit-notes/${encodeURIComponent(invoiceId)}`,
     payload
@@ -84,7 +85,7 @@ export async function createBillingCreditNote(invoiceId, payload) {
   return unwrap(response);
 }
 
-export async function downloadBillingCreditNotePdf(invoiceId, noteId) {
+async function downloadBillingCreditNotePdf(invoiceId, noteId) {
   const response = await api.get(
     `/api/admin/billing/credit-notes/${encodeURIComponent(invoiceId)}/${encodeURIComponent(noteId)}/pdf`,
     { responseType: 'blob' }
@@ -92,7 +93,7 @@ export async function downloadBillingCreditNotePdf(invoiceId, noteId) {
   return normalizeDownloadResponse(response, `nota-credito-${noteId}.pdf`);
 }
 
-export async function downloadBillingCreditNoteXml(invoiceId, noteId) {
+async function downloadBillingCreditNoteXml(invoiceId, noteId) {
   const response = await api.get(
     `/api/admin/billing/credit-notes/${encodeURIComponent(invoiceId)}/${encodeURIComponent(noteId)}/xml`,
     { responseType: 'blob' }
@@ -100,24 +101,29 @@ export async function downloadBillingCreditNoteXml(invoiceId, noteId) {
   return normalizeDownloadResponse(response, `nota-credito-${noteId}.xml`);
 }
 
-export async function getBillingSettings() {
+async function getBillingSettings() {
   const response = await api.get('/api/admin/billing/settings');
   return unwrap(response);
 }
 
-export async function downloadOrderPdf(orderId) {
+async function downloadOrderPdf(orderId) {
   const response = await api.get(`/api/orders/${orderId}/pdf`, {
     responseType: 'blob',
   });
   return normalizeDownloadResponse(response, `factura-${orderId}.pdf`);
 }
 
-export async function downloadOrderInvoiceXml(orderId) {
+async function downloadOrderInvoiceXml(orderId) {
   const response = await api.get(`/api/orders/${orderId}/invoice-xml`, {
     responseType: 'blob',
   });
   return normalizeDownloadResponse(response, `factura-${orderId}.xml`);
 }
+
+return { getBillingSummary, getBillingDocuments, getBillingReport, downloadBillingReportCsv, getBillingCreditNotes, getPendingBillingOrders, getBillingInvoicePreflight, generateBillingInvoiceForOrder, syncBillingDocument, sendBillingDocumentEmail, syncBillingCreditNote, createBillingCreditNote, downloadBillingCreditNotePdf, downloadBillingCreditNoteXml, getBillingSettings, downloadOrderPdf, downloadOrderInvoiceXml };
+}
+
+export const { getBillingSummary, getBillingDocuments, getBillingReport, downloadBillingReportCsv, getBillingCreditNotes, getPendingBillingOrders, getBillingInvoicePreflight, generateBillingInvoiceForOrder, syncBillingDocument, sendBillingDocumentEmail, syncBillingCreditNote, createBillingCreditNote, downloadBillingCreditNotePdf, downloadBillingCreditNoteXml, getBillingSettings, downloadOrderPdf, downloadOrderInvoiceXml } = createAdminBillingApi(api);
 
 function normalizeDownloadResponse(response, fallbackFileName) {
   const disposition = String(response?.headers?.['content-disposition'] || '');

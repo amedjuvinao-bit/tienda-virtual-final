@@ -9,11 +9,7 @@ import {
 } from 'lucide-react';
 
 import useAdminPermissions from '../../security/useAdminPermissions';
-import {
-  generateBillingInvoiceForOrder,
-  getBillingInvoicePreflight,
-  getPendingBillingOrders,
-} from '../api/adminBillingApi';
+import { useBillingApi, useFinanceWorkspace } from '../../tenancy/useFinanceApi';
 import {
   formatCurrency,
   formatDate,
@@ -77,9 +73,11 @@ function isUncertainGenerationError(error) {
 }
 
 export default function BillingPendingOrdersPanel() {
+  const { generateBillingInvoiceForOrder, getBillingInvoicePreflight, getPendingBillingOrders } = useBillingApi();
+  const finance = useFinanceWorkspace();
   const navigate = useNavigate();
   const { can } = useAdminPermissions();
-  const canGenerate = can('billing:create');
+  const canGenerate = !finance && can('billing:create');
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);

@@ -50,6 +50,9 @@ function createSaasGateway({ config = readSaasGatewayConfig(), authenticate, cli
   if (config.ordersEnabled) {
     router.use('/tenants/:tenantId/orders', createRequireTenant(saasClient), require('./orders/createOrdersRouter').createOrdersRouter());
   }
+  if (config.financeEnabled) {
+    router.use('/tenants/:tenantId/finance', createRequireTenant(saasClient), require('./finance/createFinanceRouter').createFinanceRouter());
+  }
   router.use((req, res) => res.status(404).json({ error: 'SAAS_ROUTE_NOT_FOUND', message: 'Ruta no disponible.' }));
   router.use((error, req, res, next) => {
     if (res.headersSent) return next(error);

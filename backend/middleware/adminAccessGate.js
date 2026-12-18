@@ -20,6 +20,8 @@ const {
 } = require('../security/adminPermissionCatalog');
 
 const SENSITIVE_BODY_KEYS = [
+  'credentials',
+  'accountNumber',
   'password',
   'passwordHash',
   'currentPassword',

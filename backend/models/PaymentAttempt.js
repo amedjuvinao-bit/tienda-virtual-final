@@ -126,6 +126,10 @@ for (const definition of PAYMENT_ATTEMPT_INDEX_DEFINITIONS) {
   );
 }
 
+const { installFinanceScope, finalizeFinanceIndexes } = require('../saas/finance/financeScope');
+installFinanceScope(PaymentAttemptSchema, 'PaymentAttempt');
+finalizeFinanceIndexes(PaymentAttemptSchema);
+
 module.exports =
   mongoose.models.PaymentAttempt ||
   mongoose.model('PaymentAttempt', PaymentAttemptSchema, 'payment_attempts');

@@ -11,12 +11,8 @@ import {
 } from 'lucide-react';
 
 import useAdminPermissions from '../../security/useAdminPermissions';
-import {
-  downloadBillingReportCsv,
-  downloadBlob,
-  getBillingReport,
-  getDownloadErrorMessage,
-} from '../api/adminBillingApi';
+import { useBillingApi } from '../../tenancy/useFinanceApi';
+import { downloadBlob, getDownloadErrorMessage } from '../api/adminBillingApi';
 import {
   REPORT_STATUS_OPTIONS,
   REPORT_TYPE_OPTIONS,
@@ -37,6 +33,7 @@ import {
 } from '../components/BillingUi';
 
 export default function BillingReportsPanel() {
+  const { downloadBillingReportCsv, getBillingReport } = useBillingApi();
   const { can } = useAdminPermissions();
   const canDownload = can('billing:download');
   const [draftFilters, setDraftFilters] = useState(defaultReportFilters);

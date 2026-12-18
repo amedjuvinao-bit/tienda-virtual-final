@@ -337,7 +337,9 @@
     "test:saas-customers": "node --test test/tenantCustomersGuards.test.js",
     "test:saas-customers-integration": "node --test test/tenantCustomers.integration.test.js",
     "test:saas-orders": "node --test test/tenantOrdersGuards.test.js",
-    "test:saas-orders-integration": "node --test test/tenantOrders.integration.test.js"
+    "test:saas-orders-integration": "node --test test/tenantOrders.integration.test.js",
+    "test:saas-finance": "node --test test/tenantFinanceGuards.test.js",
+    "test:saas-finance-integration": "node --test test/tenantFinance.integration.test.js"
   },
   "keywords": [],
   "author": "",
