@@ -65,6 +65,7 @@ function installationModels(mongoose) {
   require('../../models/StoreCredit');
   require('../../models/StoreCreditUsage');
   require('../../models/Subscriber');
+  require('../../models/TenantAutomationTask');
   require('../../models/TenantCatalogAuditLog');
   require('../../models/TenantCatalogState');
   require('../../models/TenantCustomerPreferences');
