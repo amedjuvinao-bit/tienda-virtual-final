@@ -1,5 +1,5 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, RefreshCw, Store, Palette, Package, CreditCard, Truck, Mail } from 'lucide-react';
 import { useStoreSetup } from './StoreSetupContext';
 
@@ -16,8 +16,11 @@ const STATUS = { complete: 'Completo', testing: 'En pruebas', pending: 'Pendient
 export default function StoreSetupPage() {
   const setup = useStoreSetup();
   const navigate = useNavigate();
+  const [confirmed, setConfirmed] = useState(false);
+  useEffect(() => { setConfirmed(false); }, [setup?.data, setup?.error]);
   if (!setup?.enabled) return <div className="store-setup"><h1>Configuración inicial</h1><p>Este asistente está disponible para el propietario de una tienda nueva.</p></div>;
-  const { data, loading, saving, error, refresh, selectStep } = setup;
+  const { data, loading, saving, error, refresh, selectStep, openStore } = setup;
+  const opened = data?.storefrontStatus === 'open';
   const busy = loading || saving;
   const selected = SETUP_STEPS.find(item => item.id === data?.currentStep) || SETUP_STEPS[0];
   const index = SETUP_STEPS.indexOf(selected);
@@ -26,8 +29,8 @@ export default function StoreSetupPage() {
 
   return <div className="store-setup" aria-busy={busy}>
     <header className="store-setup-header">
-      <div><span className="store-setup-eyebrow">CONFIGURACIÓN INICIAL</span><h1>Prepara tu tienda</h1><p>Un paso a la vez. Tus datos se guardan en cada módulo y puedes continuar después.</p></div>
-      <span className="store-setup-badge">En preparación</span>
+      <div><span className="store-setup-eyebrow">CONFIGURACIÓN INICIAL</span><h1>{opened ? 'Tu tienda está abierta' : 'Prepara tu tienda'}</h1><p>Un paso a la vez. Tus datos se guardan en cada módulo y puedes continuar después.</p></div>
+      <span className="store-setup-badge" data-open={opened}>{opened ? 'Abierta' : 'En preparación'}</span>
     </header>
     {error && <div className="store-setup-error" role="alert">{error} <button type="button" onClick={refresh} disabled={busy}>Actualizar avance</button></div>}
     {!data && loading && <p role="status">Comprobando la configuración guardada…</p>}
@@ -60,7 +63,14 @@ export default function StoreSetupPage() {
           </div>
         </section>
       </div>
-      <footer className="store-setup-summary" role="status"><strong>{data.configurationComplete ? 'Configuración inicial completa' : 'Avanza a tu ritmo'}</strong><p>{data.configurationComplete ? 'El siguiente paso será revisar la instalación y realizar las pruebas de apertura. La tienda continúa en preparación.' : 'Puedes recorrer los pasos en cualquier orden. Completar esta guía conserva la tienda en preparación para la revisión de apertura.'}</p></footer>
+      <footer className="store-setup-summary">
+        <strong>{opened ? 'Tu tienda ya recibe clientes' : data.configurationComplete ? 'Configuración inicial completa' : 'Avanza a tu ritmo'}</strong>
+        <p>{opened ? 'Administra tus productos, pedidos y configuración desde tu cuenta.' : data.configurationComplete ? 'La tienda continúa en preparación hasta que confirmes su apertura. Revisa tu catálogo y verifica tus medios de pago antes de abrir.' : 'Puedes recorrer los pasos en cualquier orden. Cuando completes los seis, podrás confirmar la apertura de tu tienda.'}</p>
+        {opened ? <Link className="store-setup-view" to="/">Ver mi tienda <ArrowRight size={18} aria-hidden="true" /></Link> : data.configurationComplete && <div className="store-setup-opening">
+          <label><input type="checkbox" checked={confirmed} disabled={busy || Boolean(error)} onChange={event => setConfirmed(event.target.checked)} /><span>Revisé los datos, los productos, los pagos y los envíos de mi tienda y quiero abrirla al público.</span></label>
+          <button type="button" className="store-setup-primary" disabled={!confirmed || busy || Boolean(error)} onClick={openStore}>{saving ? 'Confirmando apertura…' : 'Abrir mi tienda'}<ArrowRight size={18} aria-hidden="true" /></button>
+        </div>}
+      </footer>
     </>}
   </div>;
 }

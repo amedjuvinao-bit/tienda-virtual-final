@@ -244,7 +244,7 @@ function missingFields(current, defaults, prefix, changes) {
 
 // Normal reads perform one query. Legacy repairs run only when fields are absent.
 async function loadSettingsDocument() {
-  const doc = await SiteSettings.findOne().lean();
+  const doc = await SiteSettings.findOne().select('+storeSetup').lean();
   if (!doc) {
     const created = await SiteSettings.create(buildDefaultSettings());
     return typeof created.toObject === 'function' ? created.toObject() : created;
@@ -258,7 +258,7 @@ async function loadSettingsDocument() {
   if (!doc.billing || typeof doc.billing !== 'object') changes.billing = defaults.billing;
   else missingFields(doc.billing, defaults.billing, 'billing', changes);
   if (!Object.keys(changes).length) return doc;
-  return SiteSettings.findByIdAndUpdate(doc._id, { $set: changes }, { new: true, strict: false }).lean();
+  return SiteSettings.findByIdAndUpdate(doc._id, { $set: changes }, { new: true, strict: false }).select('+storeSetup').lean();
 }
 
 module.exports = { buildDefaultSettings, loadSettingsDocument };

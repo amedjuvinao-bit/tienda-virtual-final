@@ -3,7 +3,7 @@
 const express = require('express');
 const requireAdmin = require('../middleware/requireAdmin');
 const requirePermission = require('../middleware/requirePermission');
-const { getStoreSetup, saveStoreSetup, StoreSetupError } = require('../services/storeSetupService');
+const { getStoreSetup, saveStoreSetup, openStore, StoreSetupError } = require('../services/storeSetupService');
 
 const router = express.Router();
 router.use(requireAdmin, requirePermission.ownerOnly());
@@ -14,6 +14,13 @@ router.get('/', async (_req, res, next) => {
 });
 router.put('/', async (req, res, next) => {
   try { return res.json(await saveStoreSetup(req.body)); }
+  catch (error) {
+    if (error instanceof StoreSetupError) return res.status(error.status).json({ ok: false, error: error.code, message: error.message });
+    return next(error);
+  }
+});
+router.post('/open', async (req, res, next) => {
+  try { return res.json(await openStore(req.body, { actor: req.adminUserId || req.adminUsername })); }
   catch (error) {
     if (error instanceof StoreSetupError) return res.status(error.status).json({ ok: false, error: error.code, message: error.message });
     return next(error);

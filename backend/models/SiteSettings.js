@@ -700,11 +700,14 @@ const BillingHistoryEntrySchema = new Schema(
 /* ========== SiteSettings ========== */
 const SiteSettingsSchema = new Schema(
   {
-    // Private navigation progress, independent of every business setting.
+    // Private setup progress and owner-controlled opening, never publicly exposed.
     storeSetup: {
       type: new Schema({
         currentStep: { type: String, enum: ['empresa', 'apariencia', 'catalogo', 'pagos', 'envios', 'correo'], default: 'empresa' },
         revision: { type: Number, min: 0, default: 0 },
+        publicationStatus: { type: String, enum: ['preparing', 'open'], default: undefined },
+        openedAt: { type: Date, default: undefined },
+        openedBy: { type: String, default: undefined },
       }, { _id: false }),
       default: undefined,
       select: false,

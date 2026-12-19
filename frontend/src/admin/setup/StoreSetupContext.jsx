@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { fetchStoreSetup, saveStoreSetup } from './storeSetupApi';
+import { fetchStoreSetup, saveStoreSetup, openStoreSetup } from './storeSetupApi';
 import './storeSetup.css';
 
 const StoreSetupContext = createContext(null);
@@ -68,15 +68,39 @@ export function StoreSetupProvider({ enabled, children }) {
     }
   };
 
-  return <StoreSetupContext.Provider value={{ enabled, data, loading, saving, error, refresh, selectStep }}>{children}</StoreSetupContext.Provider>;
+  const openStore = async () => {
+    if (!data?.enabled || !data.configurationComplete || data.storefrontStatus === 'open' || savingRef.current || loading || error) return false;
+    savingRef.current = true;
+    ++request.current;
+    controller.current?.abort();
+    setSaving(true);
+    setError('');
+    try {
+      const next = await openStoreSetup(data.revision);
+      if (mounted.current) {
+        setData(next);
+        window.dispatchEvent(new Event('rb_site_settings_updated'));
+      }
+      return mounted.current;
+    } catch (failure) {
+      if (mounted.current) setError(failure?.response?.data?.message || 'No pudimos confirmar la apertura. Actualiza el avance para comprobar el estado de la tienda.');
+      return false;
+    } finally {
+      savingRef.current = false;
+      if (mounted.current) setSaving(false);
+    }
+  };
+
+  return <StoreSetupContext.Provider value={{ enabled, data, loading, saving, error, refresh, selectStep, openStore }}>{children}</StoreSetupContext.Provider>;
 }
 
 export function StoreSetupNotice() {
   const setup = useStoreSetup();
   const { pathname } = useLocation();
   if (!setup?.enabled || pathname === SETUP_PATH) return null;
+  const opened = setup.data?.storefrontStatus === 'open';
   return <aside className="store-setup-notice" aria-label="Preparación de la tienda">
-    <div><strong>Tu tienda está en preparación</strong><span>Guarda tus cambios aquí y vuelve al asistente para continuar.</span></div>
-    <Link to={SETUP_PATH}>Continuar configuración <span aria-hidden="true">→</span></Link>
+    <div><strong>{opened ? 'Tu tienda está abierta' : 'Tu tienda está en preparación'}</strong><span>{opened ? 'Puedes seguir administrando tu negocio desde estos módulos.' : 'Guarda tus cambios aquí y vuelve al asistente para continuar.'}</span></div>
+    <Link to={SETUP_PATH}>{opened ? 'Revisar configuración' : 'Continuar configuración'} <span aria-hidden="true">→</span></Link>
   </aside>;
 }

@@ -34,7 +34,7 @@ Conserva la navegación en `SiteSettings.storeSetup`, oculto en las respuestas
 generales y públicas. La actualización compara la revisión e incrementa su
 contador; otra sesión con una revisión antigua recibe 409. No altera revisiones,
 fechas ni campos de los módulos comerciales. No crea documentos por `upsert`.
-Ambas rutas requieren sesión de propietario; el guardado se registra en la
+Las rutas del asistente requieren sesión de propietario; el guardado se registra en la
 auditoría administrativa. El estado de los pasos se calcula de nuevo al regresar
 o pulsar **Actualizar avance**.
 
@@ -47,9 +47,26 @@ el servidor rechaza nuevas órdenes públicas y solicitudes de inicio de pago
 Wompi/PayU con 503 `STORE_PREPARING`. Los webhooks, la administración y las
 consultas mantienen su comportamiento.
 
-Completar los seis pasos **no abre la tienda**. No existe un botón de apertura en
-esta etapa. La infraestructura de una nueva instancia, las pruebas reales de los
-proveedores y la publicación comercial corresponden a las etapas posteriores.
+Completar los seis pasos **no abre la tienda automáticamente**. El propietario
+revisa su configuración, marca la confirmación y pulsa **Abrir mi tienda**.
+`POST /api/admin/store-setup/open` acepta únicamente `confirmOpen: true` y una
+`revision` vigente. Vuelve a comprobar los seis pasos dentro de una transacción;
+rechaza configuración incompleta (422), revisión desactualizada (409) o falta de
+confirmación (400). El acceso es exclusivo del propietario y queda auditado.
+
+La apertura guarda `publicationStatus`, `openedAt` y `openedBy` dentro del
+subdocumento privado `storeSetup`, incrementando su revisión. La respuesta pública
+solo indica `storefrontStatus: open`: nunca muestra quién abrió, su fecha o el
+progreso privado. Recargar el panel o repetir el instalador conserva la apertura.
+Repetir la solicitud con la revisión vigente devuelve el estado sin otra escritura.
+
+Las nuevas compras consultan la apertura persistida; una consulta fallida conserva
+el bloqueo. Las tiendas heredadas no hacen esta consulta ni cambian su operación.
+Después de abrir, el propietario sigue administrando productos y ajustes mediante
+los módulos existentes. Cambiar un ajuste no vuelve a cerrar automáticamente la tienda.
+
+La infraestructura de cada nueva instancia y las comprobaciones reales de los
+proveedores deben completarse antes de su entrega.
 El recuento de configuración no certifica stock disponible, operación fiscal,
 entregabilidad futura, aprobación de pasarelas ni la revisión comercial final.
 
@@ -63,10 +80,11 @@ npm --prefix frontend run test:e2e:store-setup
 
 La prueba de navegador usa respuestas simuladas y el código real de la aplicación;
 revisa escritorio, tableta y móviles de 390 y 320 píxeles, recuperación del paso,
-entrada al formulario existente y bloqueo visual de checkout.
+entrada al formulario existente, bloqueo visual de checkout, confirmación explícita
+de apertura y recuperación del estado abierto tras recargar.
 
 El workflow `installation-ci.yml` también ejecuta el recorrido sobre MongoDB
 desechable dentro de `test:store-installation-integration`: consulta sin escrituras,
-persistencia, concurrencia, ocultación del progreso, coherencia del catálogo y
+persistencia, concurrencia, ocultación del progreso, coherencia del catálogo, apertura concurrente del propietario y
 repetición del instalador sin modificar datos. Requiere el MongoDB local de pruebas
 ya definido para la instalación; no usa una tienda real.

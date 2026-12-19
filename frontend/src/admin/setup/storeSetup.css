@@ -33,6 +33,12 @@
 .store-setup-step-navigation button { display:flex; align-items:center; gap:8px; padding:8px 0; background:none; border:0; color:inherit; }
 .store-setup-summary { border-left:3px solid #7faaa1; padding:4px 18px; margin-top:25px; font-size:14px; }
 .store-setup-summary p { margin-bottom:0; }
+.store-setup-opening { display:grid; gap:18px; justify-items:start; margin-top:20px; }
+.store-setup-opening label { display:flex; align-items:flex-start; gap:12px; line-height:1.6; max-width:65ch; cursor:pointer; }
+.store-setup-opening input { margin-top:5px; width:18px; height:18px; flex-shrink:0; accent-color:#245d58; }
+.store-setup-opening input:focus-visible { outline:3px solid #247a74; outline-offset:4px; }
+.store-setup-view { display:inline-flex; align-items:center; gap:10px; margin-top:16px; color:#245d58; text-decoration:underline; font-weight:650; }
+.store-setup-badge[data-open=true] { color:#245d58; background:#e4efeb; border-color:#b3ceca; }
 .store-setup-error,.store-setup-testing { padding:14px; margin-top:18px; border-radius:8px; color:#784512; background:#fff3de; }
 .store-setup-error button { margin-left:10px; text-decoration:underline; border:0; background:none; }
 .store-setup-notice { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:15px; margin:16px; padding:16px 20px; border:1px solid #c3d8d0; border-radius:12px; background:#f0f7f3; color:#284c40; }

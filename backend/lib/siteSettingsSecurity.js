@@ -1,5 +1,7 @@
 'use strict';
 
+const { storefrontStatus } = require('./storePublication');
+
 const SENSITIVE_KEYS = new Set([
   'password',
   'certificatepassword',
@@ -92,9 +94,8 @@ function buildAdminSiteSettings(rawSettings) {
 
 function buildPublicSiteSettings(rawSettings) {
   const safe = buildAdminSiteSettings(rawSettings);
-  if (process.env.STORE_INSTANCE_MODE === 'fresh' || safe.theme?.contentProfile === 'clean') {
-    safe.storefrontStatus = 'preparing';
-  }
+  const publication = storefrontStatus(rawSettings);
+  if (publication) safe.storefrontStatus = publication;
 
   delete safe._credentialStatus;
   delete safe.billing;

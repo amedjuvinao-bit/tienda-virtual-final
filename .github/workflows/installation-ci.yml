@@ -2,7 +2,7 @@ name: Instalacion independiente CI
 
 on:
   push:
-    branches: [main, 'feature/instalacion-*', 'feature/asistente-*']
+    branches: [main, 'feature/instalacion-*', 'feature/asistente-*', 'feature/entrega-*']
   pull_request:
     branches: [main]
   workflow_dispatch:

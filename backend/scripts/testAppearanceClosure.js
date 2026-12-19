@@ -32,8 +32,8 @@ async function main() {
   const originals = { findOne:SiteSettings.findOne, findByIdAndUpdate:SiteSettings.findByIdAndUpdate };
   let reads=0,writes=0;const repairs=[];
   const fixture={_id:'settings-1',...buildDefaultSettings(),appearanceRevision:8};
-  SiteSettings.findOne=()=>({async lean(){reads++;return structuredClone(fixture)}});
-  SiteSettings.findByIdAndUpdate=(_id, update)=>({async lean(){writes++;repairs.push(update.$set);return {...fixture, repaired:true}}});
+  SiteSettings.findOne=()=>({select(){return this},async lean(){reads++;return structuredClone(fixture)}});
+  SiteSettings.findByIdAndUpdate=(_id, update)=>({select(){return this},async lean(){writes++;repairs.push(update.$set);return {...fixture, repaired:true}}});
   try {
     assert.equal((await loadSettingsDocument()).appearanceRevision,8);
     assert.equal(reads,1);assert.equal(writes,0);
